@@ -109,7 +109,7 @@ export function createFighter3D(kind, scene, glowMap) {
   }
 
   const arms = [];
-  let blade;
+  let blade, bladeCore;
   for (let i = 0; i < 2; i++) {
     const side = i ? 1 : -1;
     const arm = new T.Group(); arm.position.set(side * (broad ? .5 : .31), .68, side * .02); torso.add(arm);
@@ -139,7 +139,7 @@ export function createFighter3D(kind, scene, glowMap) {
       blade = new T.Mesh(new T.ExtrudeGeometry(bladeShape, { depth: .018, bevelEnabled: true, bevelSegments: 1, bevelSize: .003, bevelThickness: .003 }), energy);
       blade.position.set(.02, -.67, .2); fore.add(blade);
       const coreShape = new T.Shape(); coreShape.moveTo(-.004, -.02); coreShape.lineTo(.004, -.02); coreShape.lineTo(.003, -.59); coreShape.lineTo(0, -.66); coreShape.lineTo(-.003, -.59); coreShape.closePath();
-      const bladeCore = new T.Mesh(new T.ExtrudeGeometry(coreShape, { depth: .006, bevelEnabled: false }), new T.MeshBasicMaterial({ color: '#f4ffff', toneMapped: false, fog: false }));
+      bladeCore = new T.Mesh(new T.ExtrudeGeometry(coreShape, { depth: .006, bevelEnabled: false }), new T.MeshBasicMaterial({ color: '#f4ffff', toneMapped: false, fog: false }));
       bladeCore.position.set(.02, -.67, .223); fore.add(bladeCore);
     }
     arms.push({ arm, fore });
@@ -179,6 +179,7 @@ export function createFighter3D(kind, scene, glowMap) {
   function pose(f, frame, mode = 'fight') {
     const t = frame / 60, idle = Math.sin(t * 2.7 + (broad ? 1 : 0));
     root.position.set(f.x, f.y || 0, 0); root.scale.set(f.facing, 1, 1); root.rotation.z = 0;
+    if (blade) for (const weapon of [blade, bladeCore]) { weapon.rotation.set(0, 0, 0); weapon.scale.set(1, 1, 1); }
     body.position.y = idle * .014; body.rotation.set(0, broad ? -.1 : -.13, -.018);
     torso.rotation.z = -.035; head.rotation.z = .025; head.position.y = broad ? 1.91 : 1.98;
     const walking = f.state === 'walk' ? Math.sin(frame * .18) : 0;
@@ -240,6 +241,22 @@ export function createFighter3D(kind, scene, glowMap) {
       arms[1].arm.rotation.z = broad ? .55 : f.victory ? 1.95 : .72; arms[1].fore.rotation.z = broad ? .95 : f.victory ? -.28 : .34;
       arms[0].arm.rotation.z = broad ? -.26 : -.38; arms[0].fore.rotation.z = broad ? -.58 : -.72;
     }
+    if (mode === 'cover') {
+      if (broad) {
+        // KILN recoils away from the inward blade while keeping the near forearm high at the chest.
+        body.rotation.z = .14; torso.rotation.z = .08; head.rotation.z = .08;
+        arms[1].arm.rotation.z = .65; arms[1].fore.rotation.z = .5;
+        arms[0].arm.rotation.z = -.22; arms[0].fore.rotation.z = -.42;
+        legs[0].leg.rotation.z = -.24; legs[1].leg.rotation.z = .3;
+      } else {
+        // VOLT drives forward over the planted front foot; the blade drops diagonally into the guard.
+        body.rotation.z = -.27; body.position.y = -.12; torso.rotation.z = -.1;
+        arms[0].arm.rotation.z = -.68; arms[0].fore.rotation.z = -.32;
+        arms[1].arm.rotation.z = 2.6; arms[1].fore.rotation.z = -.15;
+        legs[0].leg.rotation.z = -.65; legs[0].knee.rotation.z = .65;
+        legs[1].leg.rotation.z = 1; legs[1].knee.rotation.z = -.3;
+      }
+    }
     glow.emissiveIntensity = (f.state === 'attack' ? 3.5 : 2.25) + idle * .16;
     aura.material.opacity = f.state === 'attack' ? .18 : .085;
     for (const r of ribbons) {
@@ -255,7 +272,17 @@ export function createFighter3D(kind, scene, glowMap) {
     }
     shadow.position.set(f.x, .018, .05); shadow.scale.set(broad ? 1.15 : .75, 1, 1);
   }
+  function aimCoverStrike(contact) {
+    if (!blade) return;
+    // Articulate at the wrist so a high leading hand can carry a downward blade to the real guard socket.
+    const target = arms[1].fore.worldToLocal(contact.clone());
+    for (const weapon of [blade, bladeCore]) {
+      const direction = target.clone().sub(weapon.position);
+      weapon.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), direction.clone().normalize());
+      weapon.scale.y = direction.length() / .68;
+    }
+  }
   function guardContact() { return arms[1].fore.localToWorld(new T.Vector3(.1, -.28, .3)); }
   function weaponOrigin() { return blade?.localToWorld(new T.Vector3(0, 0, .02)); }
-  return { root, pose, guardContact, weaponOrigin };
+  return { root, pose, guardContact, weaponOrigin, aimCoverStrike };
 }

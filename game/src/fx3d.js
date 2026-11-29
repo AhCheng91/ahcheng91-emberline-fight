@@ -149,7 +149,7 @@ export function createFx3D(stage, models) {
         const contact = guardImpacts.get(i), origin = contact && models[i].weaponOrigin();
         const radius = contact && origin ? Math.hypot(contact.x - origin.x, contact.y - origin.y) : null;
         const end = origin ? Math.atan2(contact.y - origin.y, (contact.x - origin.x) * f.facing) : heavy ? .85 + age * .04 : .55;
-        const span = origin ? .68 : heavy ? .55 : .42;
+        const span = origin ? (mode === 'cover' ? -.38 : .68) : heavy ? .55 : .42;
         const width = .09;
         for (let j = 0; j < 34; j++) {
           const u = j / 33, angle = end - span * u;
