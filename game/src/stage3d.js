@@ -12,11 +12,14 @@ export function createStage3D(canvas) {
   scene.background = new T.Color('#080f1a');
   scene.fog = new T.FogExp2('#0a1821', 0.052);
   const camera = new T.PerspectiveCamera(STAGE.camera.fov, 16 / 9, 0.1, 80);
-  const warm = new T.DirectionalLight('#ff9b56', 3.2); warm.position.set(5, 6, 3);
-  const rim = new T.DirectionalLight('#4deaff', 3.1); rim.position.set(-5, 4, 1);
-  const fill = new T.HemisphereLight('#8199a6', '#101720', 1.35);
-  scene.add(warm, rim, fill);
+  // Opposing edge lights keep the fighters separate: warm on KILN's screen-left, cyan on VOLT's screen-right.
+  const warm = new T.DirectionalLight('#ff8b4e', 2.9); warm.position.set(-5, 6, 3);
+  const rim = new T.DirectionalLight('#4deaff', 3.2); rim.position.set(5, 4, 2);
+  const fill = new T.HemisphereLight('#a9c4cb', '#111b24', 1.85);
+  const frontFill = new T.DirectionalLight('#d8edf0', .85); frontFill.position.set(0, 3.5, 5);
+  scene.add(warm, rim, fill, frontFill);
   const metal = new T.MeshStandardMaterial({ color: '#162630', metalness: 0.7, roughness: 0.42 });
+  const dark = new T.MeshStandardMaterial({ color: '#091218', metalness: 0.8, roughness: 0.56 });
   const wallMat = new T.MeshStandardMaterial({ color: '#16212c', metalness: 0.35, roughness: 0.85 });
   const trim = new T.MeshStandardMaterial({ color: '#27373d', metalness: 0.65, roughness: 0.45 });
   const hot = new T.MeshBasicMaterial({ color: '#bc4719', toneMapped: false });
@@ -66,8 +69,8 @@ export function createStage3D(canvas) {
     const p = mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map: glowMap, color, transparent: true, opacity, depthWrite: false, blending: T.AdditiveBlending }), x, 0.012, z);
     p.rotation.x = -Math.PI / 2; return p;
   }
-  floorPool(-4.5, -1.9, '#00b9cf', 6, .15);
-  floorPool(4.5, -1.9, '#ff5a18', 6, .6);
+  floorPool(-4.5, -1.9, '#00b9cf', 5.5, .18);
+  floorPool(4.5, -1.9, '#ff5a18', 5.5, .32);
 
   // Repeated actual arch-shaped openings, each with a heavy cast-metal rib.
   box(26, 0.8, .7, wallMat, 0, .35, -3.8);
@@ -89,19 +92,31 @@ export function createStage3D(canvas) {
   }
   const signMap = texture(512, c => {
     c.fillStyle = '#0e1a23'; c.fillRect(0, 0, 512, 512); c.strokeStyle = '#536069'; c.lineWidth = 4; c.strokeRect(14, 164, 484, 174);
-    c.textAlign = 'center'; c.fillStyle = '#9aabae'; c.font = 'bold 38px Arial'; c.fillText('FOUNDRY NINE', 256, 237);
-    c.font = '16px Arial'; c.fillStyle = '#55717a'; c.fillText('ROOFTOP  /  SECTOR 09', 256, 282);
+    c.textAlign = 'center'; c.fillStyle = '#647982'; c.font = 'bold 25px Arial'; c.fillText('ROOFTOP  /  SECTOR 09', 256, 246);
+    c.font = '14px Arial'; c.fillStyle = '#425962'; c.fillText('FURNACE ACCESS // 09', 256, 282);
   });
   mesh(new T.PlaneGeometry(3.4, 3.4), new T.MeshBasicMaterial({ map: signMap, transparent: false }), 0, 3.35, -3.28);
+  // Dark overhead catwalk and pipe run: structure without the old bright checker wallpaper.
+  box(16, .12, .34, trim, 0, 4.35, -2.65);
+  box(16, .06, .48, metal, 0, 4.2, -2.65);
+  for (const x of [-7.6, -4.7, -1.8, 1.1, 4, 6.9]) {
+    box(.1, 2.1, .12, trim, x, 3.2, -2.62);
+    const pipe = mesh(new T.CylinderGeometry(.055, .055, 2.7, 8), trim, x + .18, 3.15, -2.5);
+    pipe.rotation.z = Math.PI / 2;
+  }
   for (const x of [-4.8, 4.8]) {
     const g = new T.Group(); g.position.set(x, 0, -1.9); scene.add(g);
-    box(1.18, 3.25, .85, metal, 0, 1.62, 0, g); box(1.5, .22, 1.12, trim, 0, .1, 0, g);
-    box(1.35, .26, 1.0, trim, 0, 3.15, 0, g);
-    box(.64, 2.45, .05, hot, 0, 1.6, .45, g); box(.22, 2.35, .065, whiteHot, 0, 1.6, .49, g);
-    for (let i = 0; i < 9; i++) box(.92, .085, .12, metal, 0, .5 + i * .27, .53, g);
-    box(.06, 2.8, .06, trim, -.49, 1.6, .5, g); box(.06, 2.8, .06, trim, .49, 1.6, .5, g);
+    floorPool(x, -1.45, '#ff5a18', 2.75, .28);
+    box(1.3, 3.55, .9, metal, 0, 1.72, 0, g); box(1.56, .22, 1.12, trim, 0, .1, 0, g);
+    box(1.4, .26, 1.0, trim, 0, 3.4, 0, g);
+    box(.78, 1.85, .055, dark, 0, 1.35, .47, g);
+    for (let i = 0; i < 3; i++) {
+      box(.62, .075, .075, hot, 0, .55 + i * .2, .54, g);
+      box(.16, .028, .018, whiteHot, -.18, .55 + i * .2, .585, g);
+    }
+    box(.07, 2.15, .08, trim, -.54, 1.45, .5, g); box(.07, 2.15, .08, trim, .54, 1.45, .5, g);
     const halo = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: '#ff671d', transparent: true, opacity: .35, blending: T.AdditiveBlending, depthWrite: false }));
-    halo.position.set(0, 1.5, .51); halo.scale.set(3.2, 4.7, 1); g.add(halo);
+    halo.position.set(0, .72, .51); halo.scale.set(2.2, 1.8, 1); g.add(halo);
   }
   const links = new T.InstancedMesh(new T.TorusGeometry(.07, .017, 4, 9), trim, 126);
   const dummy = new T.Object3D(); let k = 0;

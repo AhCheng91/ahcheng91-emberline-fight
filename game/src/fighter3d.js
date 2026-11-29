@@ -1,4 +1,4 @@
-// Original articulated primitive rigs. VOLT's long blade contrasts with KILN's massive piston fists.
+// EMBERLINE fighter silhouettes: tapered armour, readable joints, and two distinct forge materials.
 import * as T from 'three';
 import { FIGHTERS } from './config.js';
 
@@ -6,166 +6,225 @@ export function createFighter3D(kind, scene, glowMap) {
   const spec = FIGHTERS[kind], broad = kind === 'kiln';
   const root = new T.Group(); scene.add(root);
   const body = new T.Group(); root.add(body);
-  const armor = new T.MeshStandardMaterial({ color: spec.palette.main, emissive: spec.palette.main, emissiveIntensity: .21, metalness: .28, roughness: .35, fog: false });
-  const dark = new T.MeshStandardMaterial({ color: spec.palette.dark, emissive: spec.palette.dark, emissiveIntensity: .12, metalness: .35, roughness: .4 });
-  const joint = new T.MeshStandardMaterial({ color: '#101d29', metalness: .75, roughness: .38 });
-  const silver = new T.MeshStandardMaterial({ color: broad ? '#9d6750' : '#a4d8de', metalness: .8, roughness: .26 });
-  const glow = new T.MeshStandardMaterial({ color: spec.palette.core, emissive: spec.palette.main, emissiveIntensity: 2.1, metalness: .15, roughness: .3, fog: false, toneMapped: false });
+
+  const armor = new T.MeshStandardMaterial({
+    color: broad ? '#d45c27' : '#32c7d2', emissive: broad ? '#5b170b' : '#075766',
+    emissiveIntensity: .3, metalness: .42, roughness: .3,
+  });
+  const dark = new T.MeshStandardMaterial({
+    color: broad ? '#4a1a16' : '#063543', emissive: broad ? '#180807' : '#021a25',
+    emissiveIntensity: .16, metalness: .62, roughness: .4,
+  });
+  const joint = new T.MeshStandardMaterial({ color: '#101923', metalness: .82, roughness: .34 });
+  const plate = new T.MeshStandardMaterial({
+    color: broad ? '#ef8a3e' : '#9be8ea', emissive: broad ? '#63230f' : '#0c6068',
+    emissiveIntensity: .24, metalness: .65, roughness: .24,
+  });
+  const glow = new T.MeshStandardMaterial({
+    color: spec.palette.core, emissive: broad ? '#ff5a18' : '#29e8ff',
+    emissiveIntensity: 3.2, metalness: .08, roughness: .26, toneMapped: false,
+  });
   const core = new T.MeshBasicMaterial({ color: spec.palette.core, toneMapped: false, fog: false });
-  const bevelShape = new T.Shape(); bevelShape.moveTo(-.43, -.43); bevelShape.lineTo(.43, -.43); bevelShape.lineTo(.43, .43); bevelShape.lineTo(-.43, .43); bevelShape.closePath();
-  const bevelBox = new T.ExtrudeGeometry(bevelShape, { depth: .86, bevelEnabled: true, bevelSegments: 1, steps: 1, bevelSize: .07, bevelThickness: .07 }); bevelBox.translate(0, 0, -.43);
-  const geo = { box: bevelBox, sphere: new T.SphereGeometry(1, 12, 8), cylinder: new T.CylinderGeometry(1, 1, 1, 8) };
-  function part(parent, shape, mat, x, y, z, sx, sy, sz, rz = 0) {
-    const m = new T.Mesh(geo[shape], mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.z = rz; parent.add(m); return m;
+  const energy = new T.MeshBasicMaterial({
+    color: '#43edff', transparent: true, opacity: .7, blending: T.AdditiveBlending,
+    depthWrite: false, toneMapped: false, fog: false, side: T.DoubleSide,
+  });
+
+  const bevelShape = new T.Shape();
+  bevelShape.moveTo(-.43, -.43); bevelShape.lineTo(.43, -.43); bevelShape.lineTo(.43, .43);
+  bevelShape.lineTo(-.43, .43); bevelShape.closePath();
+  const bevelBox = new T.ExtrudeGeometry(bevelShape, { depth: .86, bevelEnabled: true, bevelSegments: 1, steps: 1, bevelSize: .07, bevelThickness: .07 });
+  bevelBox.translate(0, 0, -.43);
+  const geo = {
+    box: bevelBox,
+    sphere: new T.SphereGeometry(1, 14, 10),
+    cylinder: new T.CylinderGeometry(1, 1, 1, 10),
+    taper: new T.CylinderGeometry(.72, 1, 1, 8),
+  };
+  function part(parent, shape, mat, x, y, z, sx, sy, sz, rz = 0, rx = 0) {
+    const m = new T.Mesh(geo[shape], mat);
+    m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.z = rz; m.rotation.x = rx;
+    parent.add(m); return m;
   }
+
   const waist = new T.Group(); waist.position.y = 1; body.add(waist);
-  part(waist, 'box', joint, 0, 0, 0, broad ? .69 : .36, .26, broad ? .48 : .31);
-  part(waist, 'box', armor, .05, .05, .23, broad ? .58 : .29, .15, .08);
-  for (const side of [-1, 1]) part(waist, 'box', dark, side * (broad ? .35 : .2), -.07, 0, .19, .36, .4, side * .2);
+  part(waist, 'box', joint, 0, 0, 0, broad ? .56 : .29, .22, broad ? .4 : .25);
+  part(waist, 'box', armor, 0, .08, .19, broad ? .48 : .25, .12, .1);
+  part(waist, 'box', plate, 0, .02, .27, broad ? .37 : .2, .09, .035);
+  for (const side of [-1, 1]) {
+    part(waist, 'taper', dark, side * (broad ? .3 : .17), -.03, 0, broad ? .18 : .13, .32, broad ? .32 : .22, side * .18);
+  }
+
   const torso = new T.Group(); torso.position.y = 1.12; body.add(torso);
-  part(torso, 'cylinder', joint, 0, .18, 0, broad ? .33 : .19, .48, broad ? .27 : .16);
-  part(torso, 'box', armor, 0, .44, 0, broad ? .92 : .49, broad ? .62 : .53, broad ? .58 : .36, -.08);
-  part(torso, 'box', dark, 0, .2, .22, broad ? .65 : .34, .25, .14);
-  part(torso, 'box', silver, .04, .53, .31, broad ? .78 : .36, .08, .06, -.17);
   if (broad) {
-    const coreRing = new T.Mesh(new T.TorusGeometry(.185, .055, 6, 16), dark); coreRing.position.set(.01, .44, .35); torso.add(coreRing);
-    part(torso, 'sphere', glow, .01, .44, .35, .14, .14, .055);
-    for (const side of [-1, 1]) {
-      part(torso, 'cylinder', dark, side * .36, .64, -.34, .16, .85, .16, side * -.15);
-      part(torso, 'cylinder', silver, side * .4, 1.01, -.34, .18, .12, .18);
-      part(torso, 'cylinder', glow, side * .4, 1.08, -.34, .13, .025, .13);
-      for (let i = 0; i < 4; i++) part(torso, 'box', glow, side * .35, .45 + i * .12, -.5, .17, .045, .04);
-    }
+    part(torso, 'sphere', dark, 0, .38, 0, .73, .55, .49);
+    part(torso, 'box', armor, 0, .47, .25, .6, .34, .17, -.04);
+    part(torso, 'box', plate, 0, .57, .39, .44, .18, .045, -.04);
+    part(torso, 'box', joint, 0, .37, .43, .47, .25, .035);
+    // The grate is a single strong horizontal read at thumbnail size.
+    for (let i = 0; i < 3; i++) part(torso, 'box', glow, 0, .27 + i * .12, .475, .34, .026, .022);
+    part(torso, 'box', plate, 0, .2, .43, .47, .035, .025);
   } else {
-    for (let i = 0; i < 3; i++) part(torso, 'box', glow, -.03, .35 + i * .115, .245, .22 - i * .035, .028, .035, -.3);
-    part(torso, 'box', armor, -.22, .28, -.14, .1, .66, .13, -.2);
+    part(torso, 'taper', dark, 0, .4, 0, .43, .7, .31, -.04);
+    part(torso, 'box', armor, -.02, .48, .24, .34, .36, .12, -.1);
+    part(torso, 'box', plate, -.01, .56, .34, .28, .09, .035, -.12);
+    for (let i = 0; i < 3; i++) part(torso, 'box', glow, -.04, .29 + i * .12, .37, .2 - i * .025, .025, .025, -.18);
+    part(torso, 'box', joint, -.2, .22, -.1, .1, .48, .12, -.2);
   }
-  const head = new T.Group(); head.position.set(.04, 1.94, 0); body.add(head);
-  part(head, 'cylinder', joint, 0, -.13, 0, .105, .2, .105);
-  const helmet = part(head, 'sphere', dark, 0, .1, 0, broad ? .31 : .23, broad ? .25 : .29, broad ? .27 : .22);
-  part(head, 'box', armor, -.01, .23, -.02, broad ? .5 : .32, .13, .4, -.1);
-  part(head, 'box', joint, .04, .1, .2, broad ? .5 : .36, .14, .1, -.12);
-  part(head, 'box', glow, .07, .13, .258, broad ? .37 : .29, .038, .015, -.12);
-  part(head, 'box', silver, .09, -.04, .17, broad ? .34 : .22, .1, .12, .2);
-  part(head, 'box', armor, .23, .04, .035, .09, .19, .28, -.15);
-  if (!broad) {
-    const crest = new T.Mesh(new T.ConeGeometry(.09, .43, 4), armor); crest.position.set(-.1, .4, 0); crest.rotation.z = .4; head.add(crest);
+
+  const head = new T.Group(); head.position.set(0, broad ? 1.91 : 1.98, 0); body.add(head);
+  part(head, 'cylinder', joint, 0, -.14, 0, broad ? .14 : .11, .2, broad ? .14 : .11);
+  part(head, 'sphere', dark, 0, .04, 0, broad ? .2 : .235, broad ? .2 : .255, broad ? .19 : .21);
+  part(head, 'box', broad ? plate : armor, 0, .16, -.01, broad ? .25 : .29, .12, broad ? .2 : .22, broad ? -.05 : -.1);
+  part(head, 'box', joint, 0, .02, .19, broad ? .29 : .32, .11, .065, -.05);
+  part(head, 'box', glow, 0, .045, .252, broad ? .2 : .25, .026, .014, -.04);
+  if (broad) {
+    part(head, 'box', armor, -.17, .02, .02, .075, .15, .16, -.18);
+    part(head, 'box', armor, .17, .02, .02, .075, .15, .16, .18);
+  } else {
+    // A swept-back crest, kept separate from the visor and antenna ribbons.
+    const crest = new T.Mesh(new T.ConeGeometry(.11, .42, 4), plate);
+    crest.position.set(-.08, .36, 0); crest.rotation.z = -.52; head.add(crest);
   }
+
   const legs = [];
   for (let i = 0; i < 2; i++) {
-    const leg = new T.Group(); leg.position.set(i ? .16 : -.16, 1, i ? .17 : -.17); body.add(leg);
-    part(leg, 'sphere', joint, 0, 0, 0, .14, .14, .14);
-    part(leg, 'box', dark, 0, -.23, 0, broad ? .3 : .19, .43, broad ? .31 : .23);
-    part(leg, 'box', armor, .015, -.18, .13, broad ? .29 : .16, .34, .1, -.06);
-    const knee = new T.Group(); knee.position.y = -.43; leg.add(knee);
-    part(knee, 'sphere', silver, 0, -.02, 0, broad ? .17 : .12, .13, .14);
-    part(knee, 'box', armor, .015, -.22, .02, broad ? .29 : .18, .4, broad ? .31 : .21);
-    part(knee, 'box', glow, .04, -.2, .19, .035, .26, .015);
-    part(knee, 'box', joint, .09, -.44, .055, broad ? .47 : .34, .16, broad ? .4 : .3);
-    part(knee, 'box', silver, .17, -.42, .07, broad ? .24 : .18, .1, broad ? .39 : .28);
+    const side = i ? 1 : -1;
+    const leg = new T.Group(); leg.position.set(side * (broad ? .27 : .16), 1, side * .08); body.add(leg);
+    part(leg, 'sphere', joint, 0, 0, 0, broad ? .19 : .13, broad ? .17 : .13, broad ? .19 : .13);
+    part(leg, 'taper', dark, 0, -.23, 0, broad ? .3 : .18, .46, broad ? .28 : .2, side * .06);
+    part(leg, 'box', broad ? armor : plate, .015, -.2, .15, broad ? .25 : .14, .32, .09, -side * .04);
+    const knee = new T.Group(); knee.position.y = -.46; leg.add(knee);
+    part(knee, 'sphere', joint, 0, -.01, 0, broad ? .18 : .11, broad ? .16 : .11, broad ? .17 : .11);
+    part(knee, 'taper', dark, 0, -.2, 0, broad ? .31 : .18, .4, broad ? .29 : .2, -side * .04);
+    part(knee, 'box', broad ? plate : armor, .015, -.2, .14, broad ? .25 : .15, .28, .08, side * .04);
+    part(knee, 'box', glow, .035, -.2, .225, broad ? .055 : .03, broad ? .18 : .22, .012);
+    part(knee, 'box', joint, .04, -.45, .04, broad ? .4 : .3, .15, broad ? .36 : .27, side * .03);
+    part(knee, 'box', broad ? armor : plate, .08, -.43, .12, broad ? .27 : .17, .09, broad ? .25 : .19);
     legs.push({ leg, knee });
   }
+
   const arms = [];
   let blade;
   for (let i = 0; i < 2; i++) {
-    const arm = new T.Group(); arm.position.set(i ? .24 : -.22, .64, i ? .29 : -.27); torso.add(arm);
-    part(arm, 'sphere', joint, 0, 0, 0, .17, .17, .17);
-    part(arm, 'box', i ? armor : dark, 0, -.06, 0, broad ? .49 : .29, broad ? .32 : .22, broad ? .49 : .29, .15);
-    part(arm, 'cylinder', joint, 0, -.25, 0, .1, .35, .1);
-    part(arm, 'box', armor, 0, -.22, .025, broad ? .29 : .17, .29, .22);
-    const fore = new T.Group(); fore.position.y = -.43; arm.add(fore);
-    part(fore, 'sphere', silver, 0, 0, 0, .13, .13, .13);
-    part(fore, 'box', dark, 0, -.2, 0, broad ? .42 : .2, .4, broad ? .41 : .22);
-    part(fore, 'box', armor, .04, -.24, .1, broad ? .5 : .22, broad ? .48 : .34, broad ? .45 : .16, -.1);
-    part(fore, 'box', joint, .015, -.48, 0, broad ? .48 : .21, broad ? .27 : .21, broad ? .46 : .22);
+    const side = i ? 1 : -1;
+    const arm = new T.Group(); arm.position.set(side * (broad ? .5 : .31), .68, side * .02); torso.add(arm);
+    part(arm, 'sphere', joint, 0, 0, 0, broad ? .24 : .16, broad ? .22 : .16, broad ? .24 : .16);
+    // Sloped shoulder shells make the silhouette wider at the top, not at every layer.
+    part(arm, 'taper', broad ? armor : plate, 0, -.06, 0, broad ? .39 : .22, broad ? .3 : .2, broad ? .34 : .21, side * .2);
+    part(arm, 'taper', dark, 0, -.27, 0, broad ? .24 : .13, broad ? .36 : .25, broad ? .24 : .13, -side * .08);
+    part(arm, 'box', broad ? plate : armor, .02, -.27, .12, broad ? .25 : .14, broad ? .24 : .22, broad ? .13 : .08, side * .08);
+    const fore = new T.Group(); fore.position.y = -.5; arm.add(fore);
+    part(fore, 'sphere', joint, 0, 0, 0, broad ? .2 : .12, broad ? .18 : .12, broad ? .2 : .12);
+    part(fore, 'taper', dark, 0, -.2, 0, broad ? .31 : .15, broad ? .4 : .28, broad ? .28 : .15, side * .06);
+    part(fore, 'box', broad ? armor : plate, .035, -.24, .11, broad ? .3 : .16, broad ? .32 : .25, broad ? .15 : .08, -side * .08);
+    part(fore, 'box', joint, 0, -.46, 0, broad ? .34 : .17, broad ? .22 : .17, broad ? .32 : .18, side * .05);
     if (broad) {
-      for (let j = 0; j < 3; j++) part(fore, 'box', glow, -.14 + j * .15, -.42, .35, .07, .3, .035);
-      part(fore, 'cylinder', silver, -.16, -.2, -.15, .07, .44, .07);
-      part(fore, 'box', silver, .025, -.61, .08, .45, .1, .44);
+      // Separate glove and bright knuckle plates read as a fist rather than a forearm block.
+      part(fore, 'sphere', dark, 0, -.65, .02, .37, .27, .3);
+      part(fore, 'box', armor, .02, -.64, .2, .32, .22, .13, -side * .08);
+      for (let j = 0; j < 3; j++) part(fore, 'box', glow, -.17 + j * .17, -.66, .35, .045, .11, .018, -side * .04);
+      part(fore, 'box', plate, 0, -.84, .04, .3, .08, .2);
     } else if (i) {
-      const s = new T.Shape(); s.moveTo(-.12, -.12); s.lineTo(.13, -.35); s.lineTo(.075, -1.62); s.lineTo(-.08, -1.87); s.lineTo(-.14, -.53); s.closePath();
-      blade = new T.Mesh(new T.ExtrudeGeometry(s, { depth: .055, bevelEnabled: false }), glow); blade.position.z = .17; fore.add(blade);
-      part(fore, 'box', core, .08, -.91, .236, .018, 1.27, .01, -.01);
-      part(fore, 'box', silver, 0, -.2, .2, .35, .09, .12);
+      part(fore, 'sphere', joint, 0, -.62, .02, .13, .12, .13);
+      part(fore, 'box', plate, .02, -.64, .12, .16, .12, .08);
+      const bladeShape = new T.Shape();
+      bladeShape.moveTo(-.055, 0); bladeShape.lineTo(.055, 0); bladeShape.lineTo(.046, -.58);
+      bladeShape.lineTo(.024, -1.38); bladeShape.lineTo(0, -2.2); bladeShape.lineTo(-.018, -1.5);
+      bladeShape.lineTo(-.046, -.58); bladeShape.closePath();
+      blade = new T.Mesh(new T.ExtrudeGeometry(bladeShape, { depth: .075, bevelEnabled: true, bevelSegments: 1, bevelSize: .01, bevelThickness: .01 }), energy);
+      blade.position.set(.02, -.67, .2); fore.add(blade);
+      const coreShape = new T.Shape(); coreShape.moveTo(-.012, -.06); coreShape.lineTo(.012, -.06); coreShape.lineTo(.008, -1.95); coreShape.lineTo(0, -2.1); coreShape.lineTo(-.008, -1.95); coreShape.closePath();
+      const bladeCore = new T.Mesh(new T.ExtrudeGeometry(coreShape, { depth: .018, bevelEnabled: false }), core);
+      bladeCore.position.set(.02, -.67, .245); fore.add(bladeCore);
     }
     arms.push({ arm, fore });
   }
+
   const ribbons = [];
   if (!broad) for (let i = 0; i < 2; i++) {
     const positions = new Float32Array(18 * 3);
     const geometry = new T.BufferGeometry(); geometry.setAttribute('position', new T.BufferAttribute(positions, 3));
-    const indices = []; for (let j = 0; j < 8; j++) indices.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 1, j * 2 + 3, j * 2 + 2);
-    geometry.setIndex(indices); const strip = new T.Mesh(geometry, new T.MeshBasicMaterial({ color: i ? '#d0ffff' : '#39e8ff', side: T.DoubleSide })); head.add(strip); ribbons.push({ geometry, positions, i });
+    const indices = [];
+    for (let j = 0; j < 8; j++) indices.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 1, j * 2 + 3, j * 2 + 2);
+    geometry.setIndex(indices);
+    const strip = new T.Mesh(geometry, new T.MeshBasicMaterial({ color: i ? '#8ff7ff' : '#39e8ff', side: T.DoubleSide, transparent: true, opacity: .82 }));
+    head.add(strip); ribbons.push({ geometry, positions, i });
   }
+
   const shadow = new T.Mesh(new T.PlaneGeometry(2, 1), new T.MeshBasicMaterial({ map: glowMap, color: '#000000', transparent: true, opacity: .9, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
-  const aura = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: spec.palette.main, transparent: true, opacity: .16, blending: T.AdditiveBlending, depthWrite: false }));
-  aura.position.set(0, 1.4, -.25); aura.scale.set(1.7, 2.3, 1); root.add(aura);
+  const aura = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: spec.palette.main, transparent: true, opacity: .11, blending: T.AdditiveBlending, depthWrite: false }));
+  aura.position.set(0, 1.35, -.25); aura.scale.set(broad ? 1.9 : 1.45, 2.2, 1); root.add(aura);
 
   function pose(f, frame, mode = 'fight') {
     const t = frame / 60, idle = Math.sin(t * 2.7 + (broad ? 1 : 0));
     root.position.set(f.x, f.y || 0, 0); root.scale.set(f.facing, 1, 1); root.rotation.z = 0;
-    body.position.y = idle * .014; body.rotation.set(0, broad ? -.14 : -.18, -.025);
-    torso.rotation.z = -.05; head.rotation.z = .04;
+    body.position.y = idle * .014; body.rotation.set(0, broad ? -.1 : -.13, -.018);
+    torso.rotation.z = -.035; head.rotation.z = .025;
     const walking = f.state === 'walk' ? Math.sin(frame * .18) : 0;
-    legs[0].leg.rotation.z = -.26 + walking * .3; legs[1].leg.rotation.z = .34 - walking * .3;
-    legs[0].knee.rotation.z = .12; legs[1].knee.rotation.z = -.13;
-    arms[0].arm.rotation.z = -.45 + idle * .025; arms[0].fore.rotation.z = -1.0;
-    arms[1].arm.rotation.z = .36 + idle * .02; arms[1].fore.rotation.z = broad ? 1.35 : .5;
+    legs[0].leg.rotation.z = broad ? -.18 + walking * .18 : -.24 + walking * .26;
+    legs[1].leg.rotation.z = broad ? .2 - walking * .18 : .29 - walking * .26;
+    legs[0].knee.rotation.z = .08; legs[1].knee.rotation.z = -.08;
+    arms[0].arm.rotation.z = broad ? -.32 + idle * .02 : -.5 + idle * .02; arms[0].fore.rotation.z = broad ? -.5 : -1.0;
+    arms[1].arm.rotation.z = broad ? .3 + idle * .018 : .3 + idle * .018; arms[1].fore.rotation.z = broad ? .72 : .46;
     const move = f.move, mf = f.moveFrame || 0;
     if (f.state === 'attack' && move) {
       const startup = Math.min(1, mf / move.startup), active = mf >= move.startup;
       const recovery = Math.max(0, (mf - move.startup - move.active) / move.recovery);
       const punch = active ? 1 - recovery : -startup * .5;
-      torso.rotation.z = -.18 * punch;
-      arms[1].arm.rotation.z = .35 + punch * 1.22; arms[1].fore.rotation.z = .45 - punch * .38;
+      torso.rotation.z = -.15 * punch;
+      arms[1].arm.rotation.z = .3 + punch * 1.12; arms[1].fore.rotation.z = .42 - punch * .3;
       if (move.key === 'heavy' && !broad) {
-        arms[1].arm.rotation.z = active ? 1.5 - recovery * 1.1 : -.55 * startup;
-        arms[1].fore.rotation.z = active ? .12 : .3; body.position.y += active ? .08 : -.08 * startup;
-        torso.rotation.z = active ? -.17 : .12;
+        arms[1].arm.rotation.z = active ? 1.34 - recovery * 1.0 : -.45 * startup;
+        arms[1].fore.rotation.z = active ? .08 : .28; body.position.y += active ? .06 : -.06 * startup;
+        torso.rotation.z = active ? -.14 : .1;
       }
       if (broad && (move.key === 'heavy' || move.key === 'super')) {
-        for (const a of arms) { a.arm.rotation.z = active ? 1.1 - recovery * .8 : 2.7 * startup; a.fore.rotation.z = .2; }
-        body.position.y -= active ? .16 : .08 * startup;
+        for (const a of arms) { a.arm.rotation.z = active ? 1.0 - recovery * .72 : 2.2 * startup; a.fore.rotation.z = .12; }
+        body.position.y -= active ? .12 : .06 * startup;
       }
-      if (move.key === 'super' && !broad) { arms[1].arm.rotation.z = 1.4 + Math.sin(mf * .65) * .7; torso.rotation.z = -.25; }
+      if (move.key === 'super' && !broad) { arms[1].arm.rotation.z = 1.3 + Math.sin(mf * .65) * .6; torso.rotation.z = -.22; }
     }
     if (f.state === 'guard' || f.state === 'blockstun') {
-      arms[1].arm.rotation.z = 1.65; arms[1].fore.rotation.z = .9;
-      arms[0].arm.rotation.z = 1.1; arms[0].fore.rotation.z = 1.4; torso.rotation.z = .12;
+      arms[1].arm.rotation.z = broad ? 1.28 : 1.55; arms[1].fore.rotation.z = broad ? .45 : .82;
+      arms[0].arm.rotation.z = broad ? .92 : 1.0; arms[0].fore.rotation.z = broad ? .78 : 1.25; torso.rotation.z = .1;
     }
     if (f.crouching || f.state === 'crouch') {
-      body.position.y -= .38; legs[0].leg.rotation.z = -.85; legs[1].leg.rotation.z = .9;
-      legs[0].knee.rotation.z = 1.1; legs[1].knee.rotation.z = -1;
+      body.position.y -= broad ? .3 : .36; legs[0].leg.rotation.z = -.7; legs[1].leg.rotation.z = .75;
+      legs[0].knee.rotation.z = .9; legs[1].knee.rotation.z = -.85;
     }
-    if (f.y > .05) { legs[0].leg.rotation.z = -.7; legs[1].leg.rotation.z = .65; legs[0].knee.rotation.z = .65; }
+    if (f.y > .05) { legs[0].leg.rotation.z = -.62; legs[1].leg.rotation.z = .58; legs[0].knee.rotation.z = .58; }
     if (f.state === 'hitstun') {
-      body.rotation.z = -.27; torso.rotation.z = -.22; head.rotation.z = -.2;
-      arms[1].arm.rotation.z = -.35; arms[1].fore.rotation.z = .35;
-      if (broad && f.interruptedMove?.key === 'heavy') { arms[0].arm.rotation.z = 2.2; arms[1].arm.rotation.z = 1.2; }
+      body.rotation.z = broad ? -.2 : -.22; torso.rotation.z = -.18; head.rotation.z = -.16;
+      arms[1].arm.rotation.z = broad ? -.28 : -.3; arms[1].fore.rotation.z = broad ? .35 : .3;
+      if (broad && f.interruptedMove?.key === 'heavy') { arms[0].arm.rotation.z = 1.9; arms[1].arm.rotation.z = 1.05; }
     }
     if (f.state === 'ko') {
       const fall = Math.min(1, (f.koFrame || 0) / 48);
-      root.rotation.z = f.facing * Math.min(1.4, .25 + fall * 1.35);
-      root.position.y = .15 + Math.sin(fall * Math.PI) * .3;
-      arms[1].arm.rotation.z = -.5; arms[0].arm.rotation.z = -1;
+      root.rotation.z = f.facing * Math.min(2.25, .3 + fall * 1.95);
+      root.position.x += f.facing * fall * .58; root.position.y = .18 + Math.sin(fall * Math.PI) * .32;
+      arms[1].arm.rotation.z = -.7; arms[0].arm.rotation.z = -1.2;
     }
     if (f.victory || mode === 'select') {
-      torso.rotation.z = -.1;
-      arms[1].arm.rotation.z = broad ? .6 : f.victory ? 2.15 : .85; arms[1].fore.rotation.z = broad ? 1.15 : f.victory ? -.4 : .4;
-      arms[0].arm.rotation.z = -.4; arms[0].fore.rotation.z = -.8;
+      torso.rotation.z = -.08;
+      arms[1].arm.rotation.z = broad ? .55 : f.victory ? 1.95 : .72; arms[1].fore.rotation.z = broad ? .95 : f.victory ? -.28 : .34;
+      arms[0].arm.rotation.z = broad ? -.26 : -.38; arms[0].fore.rotation.z = broad ? -.58 : -.72;
     }
-    glow.emissiveIntensity = (f.state === 'attack' ? 2.8 : 1.5) + idle * .16;
-    aura.material.opacity = f.state === 'attack' ? .24 : .1;
+    glow.emissiveIntensity = (f.state === 'attack' ? 3.5 : 2.25) + idle * .16;
+    aura.material.opacity = f.state === 'attack' ? .18 : .085;
     for (const r of ribbons) {
       for (let j = 0; j < 9; j++) {
-        const u = j / 8, x = -.12 - u * (r.i ? .9 : 1.15);
-        const y = .35 + Math.sin(u * 4 + t * 3 + r.i) * .09 - u * .2;
-        for (let side = 0; side < 2; side++) { const at = (j * 2 + side) * 3; r.positions[at] = x; r.positions[at + 1] = y + (side ? .03 : -.03) * (1 - u * .8); r.positions[at + 2] = r.i ? -.14 : .16; }
+        const u = j / 8, x = -.08 - u * (r.i ? .62 : .78);
+        const y = .35 + Math.sin(u * 4 + t * 3 + r.i) * .055 - u * .12;
+        for (let side = 0; side < 2; side++) {
+          const at = (j * 2 + side) * 3;
+          r.positions[at] = x; r.positions[at + 1] = y + (side ? .025 : -.025) * (1 - u * .8); r.positions[at + 2] = r.i ? -.12 : .14;
+        }
       }
       r.geometry.attributes.position.needsUpdate = true; r.geometry.computeBoundingSphere();
     }
-    shadow.position.set(f.x, .018, .05); shadow.scale.set(broad ? 1.1 : .8, 1, 1);
+    shadow.position.set(f.x, .018, .05); shadow.scale.set(broad ? 1.15 : .75, 1, 1);
   }
   return { root, pose };
 }

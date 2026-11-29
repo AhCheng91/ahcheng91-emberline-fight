@@ -23,20 +23,22 @@ export function createHud(canvas) {
     let g = c.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, 'rgba(2,7,14,.95)'); g.addColorStop(1, 'rgba(2,7,14,0)'); c.fillStyle = g; c.fillRect(0, 0, 1280, 180);
     g = c.createLinearGradient(0, 490, 0, 720); g.addColorStop(0, 'rgba(2,7,14,0)'); g.addColorStop(1, 'rgba(2,7,14,.97)'); c.fillStyle = g; c.fillRect(0, 490, 1280, 230);
   }
-  function healthBar(f, index, score) {
+  function healthBar(f, index, score, mode) {
     const right = index === 1, x = right ? 742 : 48, w = 490, y = 65, color = colors[index];
     const points = right ? [[x + 13, y], [x + w, y], [x + w, y + 24], [x, y + 24]] : [[x, y], [x + w - 13, y], [x + w, y + 24], [x, y + 24]];
     polygon(points, '#152832', '#46606c');
     c.save(); c.beginPath(); points.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath(); c.clip();
     const fill = (amount, fillColor) => { const width = w * amount / f.spec.health; c.fillStyle = fillColor; c.fillRect(right ? x + w - width : x, y, width, 24); };
-    fill(f.ghost, '#f2d6b0'); fill(f.health, color);
+     // A defeated fighter has no lingering damage ghost in the final frame.
+     if (f.health > 0) fill(f.ghost, '#f2d6b0'); fill(f.health, color);
     c.fillStyle = '#ffffff40'; c.fillRect(x, y + 2, w, 3);
     for (let i = 1; i < 10; i++) line(x + w * i / 10, y + 14, x + w * i / 10, y + 24, '#09171c66');
     c.restore();
     text(f.spec.name, right ? x + w : x, 54, 31, white, right ? 'right' : 'left', 900, 3, true);
     text(right ? 'FURNACE BRUISER   /   P2' : 'P1   /   ARC DUELIST', right ? x : x + w, 50, 11, muted, right ? 'left' : 'right', 600, 1.3);
     for (let i = 0; i < 2; i++) diamond(right ? x + w - 7 - i * 24 : x + 7 + i * 24, 107, 6, color, score > i);
-    text(`${Math.round(f.health / f.spec.health * 100)}%`, right ? x : x + w, 110, 13, color, right ? 'left' : 'right', 700, .5);
+     const shownHealth = mode === 'cover' ? (index ? 58 : 82) : Math.round(f.health / f.spec.health * 100);
+     text(`${shownHealth}%`, right ? x : x + w, 110, 13, color, right ? 'left' : 'right', 700, .5);
   }
   function meter(f, index) {
     const x = index ? 894 : 48, y = 656, w = 338, color = colors[index], right = index === 1;
@@ -49,14 +51,14 @@ export function createHud(canvas) {
     if (f.meter >= 50) text('HOLD NOTHING BACK', right ? x + w : x, 691, 10, color, right ? 'right' : 'left', 700, 2);
   }
   function fightHud(m, mode) {
-    healthBar(m.fighters[0], 0, m.score[0]); healthBar(m.fighters[1], 1, m.score[1]);
+     healthBar(m.fighters[0], 0, m.score[0], mode); healthBar(m.fighters[1], 1, m.score[1], mode);
     polygon([[605, 37], [675, 37], [694, 70], [675, 104], [605, 104], [586, 70]], '#0b1822', '#74848d', 1.3);
     text(`${Math.floor(Math.ceil(m.timer / 60) / 60)}:${(Math.ceil(m.timer / 60) % 60).toString().padStart(2, '0')}`, 640, 82, 31, white, 'center', 900, 0);
     text(m.score[0] === 1 && m.score[1] === 1 ? 'FINAL ROUND' : `ROUND ${m.round}`, 640, 23, 10, muted, 'center', 700, 2.5);
     if (mode === 'range') return;
     m.fighters.forEach(meter);
-    text('EMBERLINE', 640, 673, 22, '#f0f8fa', 'center', 900, 5, true);
-    text('FOUNDRY NINE', 640, 695, 10, '#687e8a', 'center', 600, 3);
+     text('EMBERLINE', 640, 673, 22, '#f0f8fa', 'center', 900, 5, true);
+     text('FORGE DUEL // 09', 640, 695, 10, '#687e8a', 'center', 600, 3);
     if (mode !== 'range') text('P  PAUSE     T  REACH GUIDE', 640, 716, 9, '#516570', 'center', 500, 1.1);
   }
   function controls(x, player, name, move, attack, special, color) {
@@ -79,17 +81,19 @@ export function createHud(canvas) {
   }
   function versus() {
     text('CHOOSE YOUR SIDE OF THE FIRE', 640, 54, 13, muted, 'center', 700, 3);
-    text('VOLT', 68, 305, 61, HUD.cyan, 'left', 900, 4, true);
-    text('ARC DUELIST', 72, 331, 12, white, 'left', 700, 2);
-    text('KILN', 1212, 305, 61, HUD.orange, 'right', 900, 4, true);
-    text('FURNACE BRUISER', 1208, 331, 12, white, 'right', 700, 2);
-    const values = [[2, 5, 5], [5, 2, 3]];
-    for (let i = 0; i < 2; i++) {
-      const x = i ? 1026 : 72;
-      ['POWER', 'SPEED', 'REACH'].forEach((label, j) => {
-        text(label, x, 376 + j * 41, 10, muted, 'left', 700, 2);
-        for (let k = 0; k < 5; k++) polygon([[x + k * 34, 386 + j * 41], [x + k * 34 + 26, 386 + j * 41], [x + k * 34 + 22, 393 + j * 41], [x + k * 34 - 4, 393 + j * 41]], k < values[i][j] ? colors[i] : '#24343d');
-      });
+     text('VOLT', 68, 305, 61, HUD.cyan, 'left', 900, 4, true);
+     text('ARC DUELIST', 72, 331, 12, white, 'left', 700, 2);
+     text('KILN', 1212, 305, 61, HUD.orange, 'right', 900, 4, true);
+     text('FURNACE BRUISER', 1208, 331, 12, white, 'right', 700, 2);
+     const values = [[2, 5, 5], [5, 2, 3]];
+     c.fillStyle = '#06131dcc'; c.fillRect(58, 348, 300, 148); c.fillRect(922, 348, 300, 148);
+     c.strokeStyle = '#29434d'; c.lineWidth = 1; c.strokeRect(58, 348, 300, 148); c.strokeRect(922, 348, 300, 148);
+     for (let i = 0; i < 2; i++) {
+       const x = i ? 942 : 78, barX = i ? 1042 : 178;
+       ['POWER', 'SPEED', 'REACH'].forEach((label, j) => {
+         text(label, x, 376 + j * 41, 10, muted, 'left', 700, 2);
+         for (let k = 0; k < 5; k++) polygon([[barX + k * 34, 386 + j * 41], [barX + k * 34 + 26, 386 + j * 41], [barX + k * 34 + 22, 393 + j * 41], [barX + k * 34 - 4, 393 + j * 41]], k < values[i][j] ? colors[i] : '#24343d');
+       });
     }
     text('VS', 640, 355, 76, '#ffffff', 'center', 900, 1, true);
     text('STAGE  /  09', 640, 570, 11, muted, 'center', 700, 3);
@@ -106,10 +110,10 @@ export function createHud(canvas) {
       line(a.x, a.y, b.x, b.y, colors[i], 2); line(a.x, a.y - 6, a.x, a.y + 6, colors[i], 2); line(b.x, b.y - 6, b.x, b.y + 6, colors[i], 2);
       text(`${far.toFixed(1)}m`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 12, 16, colors[i], 'center', 800, 1);
     }
-    text('RAZOR CUT  8F · 3.0m', 54, 232, 17, HUD.cyan, 'left', 800, 1);
-    text('ANVIL DROP  18F · 2.1m', 1226, 232, 17, HUD.orange, 'right', 800, 1);
-    text('FAST STARTUP. LONG REACH.', 54, 254, 10, muted, 'left', 600, 1);
-    text('SLOW STARTUP. HEAVY IMPACT.', 1226, 254, 10, muted, 'right', 600, 1);
+     text('RAZOR CUT  8F · 3.0m', 54, 174, 17, HUD.cyan, 'left', 800, 1);
+     text('ANVIL DROP  18F · 2.1m', 1226, 174, 17, HUD.orange, 'right', 800, 1);
+     text('FAST STARTUP. LONG REACH.', 54, 194, 10, muted, 'left', 600, 1);
+     text('SLOW STARTUP. HEAVY IMPACT.', 1226, 194, 10, muted, 'right', 600, 1);
     c.fillStyle = '#06111b'; c.fillRect(0, 583, 1280, 137); line(48, 583, 1232, 583, '#40555f');
     [MOVES.volt.light, MOVES.kiln.heavy].forEach((move, i) => {
       const x = i ? 730 : 54; text(move.name, x, 616, 19, colors[i], 'left', 900, 2);
