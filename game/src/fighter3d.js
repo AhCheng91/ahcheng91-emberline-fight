@@ -207,9 +207,13 @@ export function createFighter3D(kind, scene, glowMap) {
     }
     if (f.state === 'ko') {
       const fall = Math.min(1, (f.koFrame || 0) / 48);
-      root.rotation.z = f.facing * Math.min(2.25, .3 + fall * 1.95);
-      root.position.x += f.facing * fall * .58; root.position.y = .18 + Math.sin(fall * Math.PI) * .32;
-      arms[1].arm.rotation.z = -.7; arms[0].arm.rotation.z = -1.2;
+      root.rotation.z = f.facing * Math.min(1.35, .3 + fall * 1.05);
+      root.position.x += f.facing * fall * .58; root.position.y = .12 + Math.sin(fall * Math.PI) * .24;
+      torso.rotation.z = .08; head.rotation.z = .85;
+      arms[1].arm.rotation.z = .3; arms[1].fore.rotation.z = .72;
+      arms[0].arm.rotation.z = -.32; arms[0].fore.rotation.z = -.5;
+      legs[0].leg.rotation.z = -.32; legs[1].leg.rotation.z = .15;
+      legs[0].knee.rotation.z = .18; legs[1].knee.rotation.z = -.12;
     }
     if (f.victory || mode === 'select') {
       torso.rotation.z = -.08;

@@ -29,8 +29,9 @@ export function createHud(canvas) {
     polygon(points, '#152832', '#46606c');
     c.save(); c.beginPath(); points.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath(); c.clip();
     const fill = (amount, fillColor) => { const width = w * amount / f.spec.health; c.fillStyle = fillColor; c.fillRect(right ? x + w - width : x, y, width, 24); };
-     // A defeated fighter has no lingering damage ghost in the final frame.
-     if (f.health > 0) fill(f.ghost, '#f2d6b0'); fill(f.health, color);
+    const health = Math.max(0, Math.min(f.spec.health, f.health));
+    const ghost = health > 0 ? Math.max(health, Math.min(f.spec.health, f.ghost)) : 0;
+    fill(ghost, '#f2d6b0'); fill(health, color);
     c.fillStyle = '#ffffff40'; c.fillRect(x, y + 2, w, 3);
     for (let i = 1; i < 10; i++) line(x + w * i / 10, y + 14, x + w * i / 10, y + 24, '#09171c66');
     c.restore();

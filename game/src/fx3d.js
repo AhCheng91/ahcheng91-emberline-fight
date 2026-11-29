@@ -40,6 +40,10 @@ export function createFx3D(stage, models) {
     const m = ring(.5, .025, new T.MeshBasicMaterial({ color: '#ff9b4b', transparent: true, opacity: .7, toneMapped: false }));
     m.rotation.x = -Math.PI / 2; scene.add(m); return m;
   });
+  const landings = Array.from({ length: 2 }, () => {
+    const m = ring(.46, .018, new T.MeshBasicMaterial({ color: '#ff9b4b', transparent: true, opacity: .72, depthWrite: false, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m;
+  });
   const reachGuides = [3.4, 2.1].map((reach, i) => {
     const group = new T.Group(), color = i ? '#ff7a2a' : '#39e8ff'; scene.add(group);
     const fan = new T.Mesh(new T.RingGeometry(.14, reach, 48, 1, -.38, .76), new T.MeshBasicMaterial({ color, side: T.DoubleSide, transparent: true, opacity: .09, depthWrite: false }));
@@ -117,6 +121,20 @@ export function createFx3D(stage, models) {
       const shield = shields[i], active = f.state === 'guard' || f.state === 'blockstun'; shield.visible = active;
       shield.position.set(f.x, f.crouching ? .72 : 1.15, .4); shield.scale.set(f.facing, f.crouching ? .75 : 1, 1);
       reachGuides[i].visible = mode === 'range'; reachGuides[i].position.set(f.x, .035 + i * .003, 0); reachGuides[i].rotation.y = f.facing < 0 ? Math.PI : 0;
+      const landing = landings[i], fallAge = f.koFrame || 0;
+      landing.visible = f.state === 'ko' && fallAge >= 8 && fallAge < 90;
+      if (landing.visible) {
+        const fade = Math.max(0, 1 - (fallAge - 8) / 82);
+        landing.position.set(models[i].root.position.x, .045, 0);
+        landing.scale.setScalar(.72 + Math.min(1, fallAge / 18) * .28);
+        landing.material.opacity = .72 * fade;
+        for (let j = 0; j < 18 && dustCount < 100; j++) {
+          const angle = j * 2.399 + i * .8, radius = .22 + (j % 6) * .075;
+          dummy.position.set(landing.position.x + Math.cos(angle) * radius, .035 + Math.abs(Math.sin(fallAge * .12 + j)) * .12, Math.sin(angle) * .28);
+          dummy.rotation.set(0, 0, angle); dummy.scale.set(.1 + (j % 3) * .025, .035 + (j % 2) * .012, .065); dummy.updateMatrix();
+          dust.setMatrixAt(dustCount++, dummy.matrix);
+        }
+      }
       const trail = trails[i], move = f.move;
       const trailStart = move ? move.startup + Math.max(0, move.active - 4) : 0;
       const swinging = f.state === 'attack' && move && f.moveFrame >= trailStart && f.moveFrame < move.startup + move.active + 3;
