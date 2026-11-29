@@ -141,9 +141,10 @@ export function createFx3D(stage, models) {
       const trail = trails[i], move = f.move;
       const trailStart = move ? move.startup + Math.max(0, move.active - 4) : 0;
       const swinging = f.state === 'attack' && move && f.moveFrame >= trailStart && f.moveFrame < move.startup + move.active + 3;
-      trail.mesh.visible = Boolean(swinging && (i === 0 || move.key !== 'light'));
-      trail.core.visible = trail.mesh.visible;
-      if (trail.mesh.visible) {
+      trail.core.visible = Boolean(swinging && (i === 0 || move.key !== 'light'));
+      // The frozen cover keeps only the blade-tip arc, never the filled swing ribbon.
+      trail.mesh.visible = trail.core.visible && mode !== 'cover';
+      if (trail.core.visible) {
         const age = Math.max(0, f.moveFrame - move.startup), heavy = move.key === 'heavy';
         const contact = guardImpacts.get(i), origin = contact && models[i].weaponOrigin();
         const radius = contact && origin ? Math.hypot(contact.x - origin.x, contact.y - origin.y) : null;
