@@ -1,5 +1,6 @@
 // Shared units: metres, seconds, integer simulation frames. Rendering never changes rules.
 export const STEP = 1 / 60;
+export { MOVES, MOVE_KEYS } from './moves.js';
 export const STAGE = { name: 'FOUNDRY NINE', width: 10.4, floor: 0, edge: 5.2,
   camera: { fov: 34, x: 0, y: 2.5, z: 8.4, targetY: 1.35 } };
 export const MATCH = { rounds: 3, wins: 2, timer: 60, hitstop: 7, intro: 100, intermission: 160 };
