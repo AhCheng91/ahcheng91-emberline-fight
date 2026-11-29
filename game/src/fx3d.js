@@ -5,16 +5,18 @@ import { FIGHTERS } from './config.js';
 export function createFx3D(stage) {
   const { scene, glowMap } = stage;
   const dummy = new T.Object3D(), color = new T.Color();
-  const streaks = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), 200);
-  const dust = new T.InstancedMesh(new T.SphereGeometry(1, 7, 5), new T.MeshBasicMaterial({ color: '#9b9381', transparent: true, opacity: .17, depthWrite: false }), 100);
+  const streaks = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, fog: false, depthTest: false, depthWrite: false }), 200);
+  streaks.renderOrder = 22;
+  const dust = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glowMap, color: '#9b9381', side: T.DoubleSide, transparent: true, opacity: .3, depthWrite: false }), 100);
   streaks.instanceMatrix.setUsage(T.DynamicDrawUsage); dust.instanceMatrix.setUsage(T.DynamicDrawUsage);
   scene.add(streaks, dust); streaks.frustumCulled = false; dust.frustumCulled = false;
   function ring(radius, width, material) { return new T.Mesh(new T.TorusGeometry(radius, width, 5, 48), material); }
   const contacts = Array.from({ length: 5 }, () => {
     const g = new T.Group(); scene.add(g);
-    const core = new T.Mesh(new T.SphereGeometry(.085, 8, 6), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }));
-    const halo = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: '#ff8b31', blending: T.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false })); halo.scale.set(1.25, 1.25, 1);
-    const circle = ring(.21, .018, new T.MeshBasicMaterial({ color: '#ff9c40', transparent: true, opacity: .8, toneMapped: false }));
+    const core = new T.Mesh(new T.SphereGeometry(.085, 8, 6), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, fog: false, depthTest: false, depthWrite: false }));
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: '#ff8b31', blending: T.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false })); halo.scale.set(1.25, 1.25, 1);
+    const circle = ring(.21, .018, new T.MeshBasicMaterial({ color: '#ff9c40', transparent: true, opacity: .8, toneMapped: false, fog: false, depthTest: false, depthWrite: false }));
+    core.renderOrder = 24; circle.renderOrder = 23; halo.renderOrder = 21;
     g.add(halo, circle, core); g.visible = false; return { g, core, halo, circle };
   });
   const shields = [0, 1].map(i => {
@@ -42,6 +44,10 @@ export function createFx3D(stage) {
     const arc = new T.Mesh(new T.RingGeometry(reach - .035, reach, 48, 1, -.38, .76), new T.MeshBasicMaterial({ color, side: T.DoubleSide, transparent: true, opacity: .85, depthWrite: false, toneMapped: false })); arc.rotation.x = -Math.PI / 2;
     group.add(fan, arc); return group;
   });
+  const crackPositions = new Float32Array(32 * 2 * 3), crackGeometry = new T.BufferGeometry();
+  crackGeometry.setAttribute('position', new T.BufferAttribute(crackPositions, 3));
+  const cracks = new T.LineSegments(crackGeometry, new T.LineBasicMaterial({ color: '#ffad5b', transparent: true, opacity: .8, toneMapped: false }));
+  cracks.frustumCulled = false; scene.add(cracks);
   function random(seed) {
     let s = (seed * 4294967296) >>> 0;
     return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
@@ -49,6 +55,7 @@ export function createFx3D(stage) {
   function update(m, mode) {
     let sparkCount = 0, dustCount = 0, contactCount = 0, waveCount = 0, flash = 0;
     contacts.forEach(p => p.g.visible = false); waves.forEach(w => w.visible = false);
+    cracks.visible = false;
     for (const event of m.history) {
       const age = m.frame - event.frame;
       if (age < 0 || age > 38 || !['hit', 'block', 'super', 'shockwave'].includes(event.type)) continue;
@@ -84,6 +91,18 @@ export function createFx3D(stage) {
           dummy.scale.set(size * 1.5, size * 1.4, size); dummy.updateMatrix(); dust.setMatrixAt(dustCount++, dummy.matrix);
         }
       }
+      if (hit && event.owner === 1 && event.move?.key === 'super') {
+        cracks.visible = true; cracks.material.opacity = .85 * (1 - age / 38); let n = 0;
+        for (let branch = 0; branch < 8; branch++) {
+          let x = event.x, z = 0; const angle = branch * Math.PI / 4;
+          for (let segment = 0; segment < 4; segment++) {
+            const nx = x + Math.cos(angle) * (.25 + rand() * .22), nz = z + Math.sin(angle) * (.1 + rand() * .16);
+            crackPositions[n++] = x; crackPositions[n++] = .028; crackPositions[n++] = z;
+            crackPositions[n++] = nx; crackPositions[n++] = .028; crackPositions[n++] = nz; x = nx; z = nz;
+          }
+        }
+        crackGeometry.attributes.position.needsUpdate = true;
+      }
       if (event.type === 'super') flash = Math.max(flash, Math.max(0, .18 - age * .016));
     }
     m.fighters.forEach((f, i) => {
@@ -95,7 +114,7 @@ export function createFx3D(stage) {
       trail.mesh.visible = Boolean(swinging && (i === 0 || move.key !== 'light'));
       if (trail.mesh.visible) {
         const age = Math.max(0, f.moveFrame - move.startup), heavy = move.key === 'heavy';
-        const end = heavy ? .4 + age * .05 : .2, span = heavy ? 1.45 : .8;
+        const end = heavy ? .85 + age * .04 : .55, span = heavy ? .85 : .6;
         for (let j = 0; j < 34; j++) {
           const u = j / 33, angle = end - span * u;
           for (let side = 0; side < 2; side++) {

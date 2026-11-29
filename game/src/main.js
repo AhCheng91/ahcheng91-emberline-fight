@@ -53,7 +53,7 @@ function render() {
   stage.update(match, mode);
   models.forEach((model, i) => model.pose(match.fighters[i], match.frame, screen === 'select' || screen === 'title' ? 'select' : screen));
   const flash = fx.update(match, mode);
-  stage.draw(); hud.draw(match, screen, stage, { mode, flash });
+  stage.draw(Boolean(replay)); hud.draw(match, screen, stage, { mode, flash });
   frameMs = performance.now() - begin; renderedFrames++;
 }
 function frame(now) {
@@ -62,9 +62,9 @@ function frame(now) {
   render(); requestAnimationFrame(frame);
 }
 function resize() { stage.resize(); hud.resize(); }
-addEventListener('resize', resize);
+addEventListener('resize', () => { resize(); if (replay) render(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'fight') screen = 'paused'; accumulator = 0; last = performance.now(); });
-window.__shotInfo = () => ({ screen, frame: match.frame, frameMs: Math.round(frameMs * 100) / 100, errors, renderedFrames });
+window.__shotInfo = () => ({ screen, frame: match.frame, frameMs: Math.round(frameMs * 100) / 100, errors, renderedFrames, drawCalls: stage.renderer.info.render.calls });
 window.__gameInfo = () => ({ ...match.snapshot(), screen, training, lastContact: match.lastContact, recentEvents: match.history.slice(-4) });
 resize();
 if (replay) {

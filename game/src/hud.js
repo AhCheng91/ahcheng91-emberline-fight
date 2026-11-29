@@ -36,12 +36,12 @@ export function createHud(canvas) {
     text(f.spec.name, right ? x + w : x, 54, 31, white, right ? 'right' : 'left', 900, 3, true);
     text(right ? 'FURNACE BRUISER   /   P2' : 'P1   /   ARC DUELIST', right ? x : x + w, 50, 11, muted, right ? 'left' : 'right', 600, 1.3);
     for (let i = 0; i < 2; i++) diamond(right ? x + w - 7 - i * 24 : x + 7 + i * 24, 107, 6, color, score > i);
-    text(`${Math.ceil(f.health / f.spec.health * 100)}%`, right ? x : x + w, 110, 13, color, right ? 'left' : 'right', 700, .5);
+    text(`${Math.round(f.health / f.spec.health * 100)}%`, right ? x : x + w, 110, 13, color, right ? 'left' : 'right', 700, .5);
   }
   function meter(f, index) {
     const x = index ? 894 : 48, y = 656, w = 338, color = colors[index], right = index === 1;
     text('SUPER', right ? x + w : x, 643, 12, muted, right ? 'right' : 'left', 700, 3);
-    text(`${Math.floor(f.meter).toString().padStart(2, '0')} / 100`, right ? x : x + w, 643, 12, color, right ? 'left' : 'right', 700, 1);
+    text(`${Math.round(f.meter).toString().padStart(2, '0')} / 100`, right ? x : x + w, 643, 12, color, right ? 'left' : 'right', 700, 1);
     c.save(); if (f.meter >= 50) { c.shadowBlur = 14; c.shadowColor = color; }
     polygon([[x, y], [x + w, y], [x + w, y + 12], [x, y + 12]], '#10212b', '#3c505b');
     c.fillStyle = color; const amount = w * f.meter / 100; c.fillRect(right ? x + w - amount : x, y + 2, amount, 8); c.restore();
@@ -53,6 +53,7 @@ export function createHud(canvas) {
     polygon([[605, 37], [675, 37], [694, 70], [675, 104], [605, 104], [586, 70]], '#0b1822', '#74848d', 1.3);
     text(`${Math.floor(Math.ceil(m.timer / 60) / 60)}:${(Math.ceil(m.timer / 60) % 60).toString().padStart(2, '0')}`, 640, 82, 31, white, 'center', 900, 0);
     text(m.score[0] === 1 && m.score[1] === 1 ? 'FINAL ROUND' : `ROUND ${m.round}`, 640, 23, 10, muted, 'center', 700, 2.5);
+    if (mode === 'range') return;
     m.fighters.forEach(meter);
     text('EMBERLINE', 640, 673, 22, '#f0f8fa', 'center', 900, 5, true);
     text('FOUNDRY NINE', 640, 695, 10, '#687e8a', 'center', 600, 3);
@@ -103,13 +104,13 @@ export function createHud(canvas) {
       const f = m.fighters[i], far = i ? 2.1 : 3.4;
       const a = stage.project(f.x, .02, i ? -.1 : .9), b = stage.project(f.x + f.facing * far, .02, i ? -.1 : .9);
       line(a.x, a.y, b.x, b.y, colors[i], 2); line(a.x, a.y - 6, a.x, a.y + 6, colors[i], 2); line(b.x, b.y - 6, b.x, b.y + 6, colors[i], 2);
-      text(`${far.toFixed(1)}m`, (a.x + b.x) / 2, (a.y + b.y) / 2 + (i ? -12 : 23), 16, colors[i], 'center', 800, 1);
+      text(`${far.toFixed(1)}m`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 12, 16, colors[i], 'center', 800, 1);
     }
     text('RAZOR CUT  8F · 3.0m', 54, 232, 17, HUD.cyan, 'left', 800, 1);
     text('ANVIL DROP  18F · 2.1m', 1226, 232, 17, HUD.orange, 'right', 800, 1);
     text('FAST STARTUP. LONG REACH.', 54, 254, 10, muted, 'left', 600, 1);
     text('SLOW STARTUP. HEAVY IMPACT.', 1226, 254, 10, muted, 'right', 600, 1);
-    c.fillStyle = '#06111be8'; c.fillRect(0, 583, 1280, 137); line(48, 583, 1232, 583, '#40555f');
+    c.fillStyle = '#06111b'; c.fillRect(0, 583, 1280, 137); line(48, 583, 1232, 583, '#40555f');
     [MOVES.volt.light, MOVES.kiln.heavy].forEach((move, i) => {
       const x = i ? 730 : 54; text(move.name, x, 616, 19, colors[i], 'left', 900, 2);
       [['STARTUP', move.startup], ['ACTIVE', move.active], ['RECOVERY', move.recovery]].forEach(([name, frames], j) => {

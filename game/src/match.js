@@ -38,7 +38,7 @@ export class Match {
   step(inputs = [neutralInput(), neutralInput()]) {
     this.frame++; this.events = [];
     for (const f of this.fighters) if (this.frame - f.lastHitFrame > 28) f.ghost = Math.max(f.health, f.ghost - .5);
-    if (this.hitstop > 0) { this.hitstop--; return this.events; }
+    if (this.hitstop > 0) { this.fighters.forEach((f, i) => f.queueInput(inputs[i] || neutralInput())); this.hitstop--; return this.events; }
     if (this.phase === 'intro') {
       if (++this.phaseFrame >= MATCH.intro) { this.phase = 'fight'; this.phaseFrame = 0; this.emit('fight'); }
       return this.events;
@@ -91,12 +91,12 @@ export class Match {
     if (!blocked && !continuing) Object.assign(combo, { count: 0, damage: 0 });
     const scale = Math.max(.4, 1 - Math.max(0, combo.count - 1) * .14);
     const damage = blocked ? move.chip : Math.max(1, Math.round(v.damage * scale));
-    const x = defender.x - v.facing * defender.spec.radius * .7, y = v.height === 'low' ? .22 : 1.42 + defender.y;
+    const x = defender.x - v.facing * (defender.spec.radius + .32), y = v.height === 'low' ? .22 : 1.42 + defender.y;
     if (v.projectile) v.projectile.active = false; else attacker.hitWindows.push(v.window);
     attacker.connected = true;
     defender.receiveHit(move, this.frame, blocked, v.facing, damage);
     attacker.meter = Math.min(100, attacker.meter + (blocked ? 2 : move.meterGain));
-    defender.meter = Math.min(100, defender.meter + (blocked ? 5 : Math.max(2, damage * .5)));
+    defender.meter = Math.min(100, defender.meter + (blocked ? 2 + move.meterGain / 2 : Math.max(2, damage * .5)));
     if (!blocked) { combo.count++; combo.damage += damage; combo.until = this.frame + move.hitstun + 45; }
     this.hitstop = blocked ? Math.max(3, move.hitstop - 3) : move.hitstop;
     this.lastImpactFrame = this.frame; this.lastContact = { x, y, blocked, owner: v.owner };

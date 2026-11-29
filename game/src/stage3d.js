@@ -3,9 +3,9 @@ import * as T from 'three';
 import { STAGE } from './config.js';
 
 export function createStage3D(canvas) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   // The 3D layer is intentionally economical; the overlaid interface remains full resolution.
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, .7));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1));
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.25;
   const scene = new T.Scene();
@@ -19,8 +19,8 @@ export function createStage3D(canvas) {
   const metal = new T.MeshStandardMaterial({ color: '#162630', metalness: 0.7, roughness: 0.42 });
   const wallMat = new T.MeshStandardMaterial({ color: '#16212c', metalness: 0.35, roughness: 0.85 });
   const trim = new T.MeshStandardMaterial({ color: '#27373d', metalness: 0.65, roughness: 0.45 });
-  const hot = new T.MeshBasicMaterial({ color: '#ff8a34' });
-  const whiteHot = new T.MeshBasicMaterial({ color: '#ffddb2' });
+  const hot = new T.MeshBasicMaterial({ color: '#bc4719', toneMapped: false });
+  const whiteHot = new T.MeshBasicMaterial({ color: '#ff9a35', toneMapped: false });
   const mesh = (geometry, material, x, y, z, parent = scene) => {
     const m = new T.Mesh(geometry, material); m.position.set(x, y, z); parent.add(m); return m;
   };
@@ -143,7 +143,8 @@ export function createStage3D(canvas) {
     const p = new T.Vector3(x, y, z).project(camera); return { x: (p.x + 1) * 640, y: (1 - p.y) * 360 };
   }
   resize();
-  return { scene, camera, renderer, glowMap, resize, update, project, draw: () => renderer.render(scene, camera) };
+  function draw(measure = false) { renderer.render(scene, camera); if (measure) renderer.getContext().finish(); }
+  return { scene, camera, renderer, glowMap, resize, update, project, draw };
 }
 
 // Bake static architecture by material; software WebGL need not submit hundreds of little boxes.

@@ -1,4 +1,5 @@
 // Keyboard edges enter a two-frame fighter buffer. Movement, crouch and guard remain held states.
+export const INPUT_BUFFER_FRAMES = 2;
 export const KEY_MAPS = [
   { left: ['KeyA'], right: ['KeyD'], jump: ['KeyW'], crouch: ['KeyS'], light: ['KeyF'], heavy: ['KeyG'], super: ['KeyH'], guard: ['ShiftLeft'] },
   { left: ['ArrowLeft'], right: ['ArrowRight'], jump: ['ArrowUp'], crouch: ['ArrowDown'], light: ['Numpad1', 'KeyJ'], heavy: ['Numpad2', 'KeyK'], super: ['Numpad3', 'KeyL'], guard: ['Numpad0', 'Comma'] },

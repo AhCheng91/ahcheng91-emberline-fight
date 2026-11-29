@@ -41,3 +41,21 @@ test('hitstop freezes action and timer but not the frame counter', () => {
   advance(m, 9, { light: true }); const timer = m.timer, x = m.fighters[1].x, frame = m.frame;
   assert.ok(m.hitstop > 0); m.step(); assert.equal(m.timer, timer); assert.equal(m.fighters[1].x, x); assert.equal(m.frame, frame + 1);
 });
+test('a key edge during hitstop reaches the two-frame action buffer', () => {
+  const m = fight(); m.hitstop = 3; m.step(pair({ heavy: true }));
+  assert.equal(m.fighters[0].buffer.key, 'heavy'); assert.equal(m.fighters[0].buffer.frames, 2);
+  advance(m, 3); assert.equal(m.fighters[0].move.key, 'heavy');
+});
+test('a low shockwave chips low guard and misses a jumping defender', () => {
+  const blocked = fight(); blocked.fighters[0].x = -.8; blocked.fighters[1].x = .8;
+  for (let i = 0; i < 100; i++) blocked.step(pair({ crouch: true, guard: true }, { crouch: i === 0, light: i === 0 }));
+  assert.equal(blocked.fighters[0].health, 98);
+  const jump = fight(); jump.fighters[0].x = -.8; jump.fighters[1].x = .8;
+  jump.step(pair({ jump: true }, { crouch: true, light: true })); advance(jump, 100);
+  assert.equal(jump.fighters[0].health, 100);
+});
+test('corner pushback stays inside the stage and a zero-health KO awards the deciding pip', () => {
+  const m = fight(); m.score = [1, 1]; m.fighters[0].x = 3.4; m.fighters[1].x = 5.15; m.fighters[1].health = 6;
+  advance(m, 45, { light: true }); assert.equal(m.winner, 0); assert.deepEqual(m.score, [2, 1]); assert.equal(m.phase, 'matchOver');
+  assert.ok(m.fighters[1].x <= 5.2);
+});

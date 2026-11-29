@@ -6,13 +6,15 @@ export function createFighter3D(kind, scene, glowMap) {
   const spec = FIGHTERS[kind], broad = kind === 'kiln';
   const root = new T.Group(); scene.add(root);
   const body = new T.Group(); root.add(body);
-  const armor = new T.MeshStandardMaterial({ color: spec.palette.main, emissive: spec.palette.main, emissiveIntensity: .21, metalness: .28, roughness: .35 });
+  const armor = new T.MeshStandardMaterial({ color: spec.palette.main, emissive: spec.palette.main, emissiveIntensity: .21, metalness: .28, roughness: .35, fog: false });
   const dark = new T.MeshStandardMaterial({ color: spec.palette.dark, emissive: spec.palette.dark, emissiveIntensity: .12, metalness: .35, roughness: .4 });
   const joint = new T.MeshStandardMaterial({ color: '#101d29', metalness: .75, roughness: .38 });
   const silver = new T.MeshStandardMaterial({ color: broad ? '#9d6750' : '#a4d8de', metalness: .8, roughness: .26 });
-  const glow = new T.MeshStandardMaterial({ color: spec.palette.core, emissive: spec.palette.main, emissiveIntensity: 2.1, metalness: .15, roughness: .3 });
-  const core = new T.MeshBasicMaterial({ color: spec.palette.core, toneMapped: false });
-  const geo = { box: new T.BoxGeometry(1, 1, 1), sphere: new T.SphereGeometry(1, 12, 8), cylinder: new T.CylinderGeometry(1, 1, 1, 8) };
+  const glow = new T.MeshStandardMaterial({ color: spec.palette.core, emissive: spec.palette.main, emissiveIntensity: 2.1, metalness: .15, roughness: .3, fog: false, toneMapped: false });
+  const core = new T.MeshBasicMaterial({ color: spec.palette.core, toneMapped: false, fog: false });
+  const bevelShape = new T.Shape(); bevelShape.moveTo(-.43, -.43); bevelShape.lineTo(.43, -.43); bevelShape.lineTo(.43, .43); bevelShape.lineTo(-.43, .43); bevelShape.closePath();
+  const bevelBox = new T.ExtrudeGeometry(bevelShape, { depth: .86, bevelEnabled: true, bevelSegments: 1, steps: 1, bevelSize: .07, bevelThickness: .07 }); bevelBox.translate(0, 0, -.43);
+  const geo = { box: bevelBox, sphere: new T.SphereGeometry(1, 12, 8), cylinder: new T.CylinderGeometry(1, 1, 1, 8) };
   function part(parent, shape, mat, x, y, z, sx, sy, sz, rz = 0) {
     const m = new T.Mesh(geo[shape], mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.z = rz; parent.add(m); return m;
   }
@@ -150,7 +152,7 @@ export function createFighter3D(kind, scene, glowMap) {
     }
     if (f.victory || mode === 'select') {
       torso.rotation.z = -.1;
-      arms[1].arm.rotation.z = broad ? .6 : f.victory ? 2.65 : .85; arms[1].fore.rotation.z = broad ? 1.15 : f.victory ? -.2 : .4;
+      arms[1].arm.rotation.z = broad ? .6 : f.victory ? 2.15 : .85; arms[1].fore.rotation.z = broad ? 1.15 : f.victory ? -.4 : .4;
       arms[0].arm.rotation.z = -.4; arms[0].fore.rotation.z = -.8;
     }
     glow.emissiveIntensity = (f.state === 'attack' ? 2.8 : 1.5) + idle * .16;
