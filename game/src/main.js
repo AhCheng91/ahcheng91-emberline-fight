@@ -1,38 +1,57 @@
-// Browser boot and instrumentation. The first milestone is a black WebGL frame and HUD bounds.
+// Boot, title → versus → fight → result, fixed 60 Hz stepping and capture diagnostics.
+import { Match } from './match.js';
+import { STEP } from './config.js';
+import { createInput, neutralInput } from './input.js';
 import { createStage3D } from './stage3d.js';
 import { createFighter3D } from './fighter3d.js';
 import { createHud } from './hud.js';
-import { Match } from './match.js';
-import { createInput } from './input.js';
-import { STEP } from './config.js';
-const stage = createStage3D(document.querySelector('#world'));
-const models = ['volt', 'kiln'].map(k => createFighter3D(k, stage.scene, stage.glowMap));
-const match = new Match(7);
-const input = createInput();
-const hud = createHud(document.querySelector('#hud'));
-let frame = 0;
-let frameMs = 0;
+
+const params = new URLSearchParams(location.search);
 const errors = [];
-addEventListener('error', e => errors.push(e.message));
-addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
-function resize() {
-  stage.resize();
-  hud.resize();
+addEventListener('error', event => errors.push(event.message));
+addEventListener('unhandledrejection', event => errors.push(String(event.reason)));
+const match = new Match(Number(params.get('seed') || 7));
+const stage = createStage3D(document.querySelector('#world'));
+const models = ['volt', 'kiln'].map(kind => createFighter3D(kind, stage.scene, stage.glowMap));
+const hud = createHud(document.querySelector('#hud'));
+const input = createInput();
+const status = document.querySelector('#status');
+let screen = 'title', training = false, renderedFrames = 0, frameMs = 0, accumulator = 0, last = performance.now();
+
+function startFight() { match.reset(); screen = 'fight'; input.clear(); status.textContent = 'Round one. VOLT versus KILN. Fight.'; }
+function menuActions() {
+  const keys = input.takeMenu();
+  if (keys.has('Enter')) {
+    if (screen === 'title') { screen = 'select'; match.reset(); status.textContent = 'VOLT, arc duelist. KILN, furnace bruiser. Enter to fight.'; }
+    else if (screen === 'select') startFight();
+    else if (screen === 'paused') screen = 'fight';
+  }
+  if (keys.has('KeyR') && ['fight', 'ko'].includes(screen)) startFight();
+  if (keys.has('KeyP') || keys.has('Escape')) { if (screen === 'fight') screen = 'paused'; else if (screen === 'paused') screen = 'fight'; }
+  if (keys.has('KeyT')) { if (screen === 'title' || screen === 'select') startFight(); training = !training; }
 }
-let last = performance.now(), accumulator = 0;
-function draw(now) {
-  const start = performance.now();
-  frame++;
-  accumulator += Math.min(.25, (now - last) / 1000); last = now;
-  while (accumulator >= STEP) { match.step(input.sample()); accumulator -= STEP; }
-  stage.update(match);
-  models.forEach((m, i) => m.pose(match.fighters[i], frame));
-  stage.draw();
-  hud.draw();
-  frameMs = performance.now() - start;
-  requestAnimationFrame(draw);
+function fixedStep() {
+  if (screen === 'paused') return;
+  const events = match.step(screen === 'fight' || screen === 'ko' ? input.sample() : [neutralInput(), neutralInput()]);
+  for (const event of events) {
+    if (event.type === 'hit') status.textContent = `${match.fighters[event.owner].spec.name}, ${event.move.name}, ${event.damage} damage.`;
+    if (event.type === 'ko' && match.phase === 'matchOver') { screen = 'ko'; status.textContent = `${match.fighters[match.winner]?.spec.name || 'Draw'} wins. R to rematch.`; }
+  }
 }
-window.__shotInfo = () => ({ screen: 'shell', frame, frameMs, errors });
-resize();
+function render() {
+  const begin = performance.now();
+  stage.update(match, training ? 'range' : screen);
+  models.forEach((model, i) => model.pose(match.fighters[i], match.frame, screen === 'select' || screen === 'title' ? 'select' : screen));
+  stage.draw(); hud.draw(match, screen, stage, { mode: training ? 'range' : screen });
+  frameMs = performance.now() - begin; renderedFrames++;
+}
+function frame(now) {
+  menuActions(); accumulator += Math.min(.25, (now - last) / 1000); last = now;
+  while (accumulator >= STEP) { fixedStep(); accumulator -= STEP; }
+  render(); requestAnimationFrame(frame);
+}
+function resize() { stage.resize(); hud.resize(); }
 addEventListener('resize', resize);
-requestAnimationFrame(draw);
+document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'fight') screen = 'paused'; accumulator = 0; last = performance.now(); });
+window.__shotInfo = () => ({ screen, frame: match.frame, frameMs: Math.round(frameMs * 100) / 100, errors, renderedFrames });
+resize(); requestAnimationFrame(frame);

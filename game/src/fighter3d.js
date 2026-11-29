@@ -149,7 +149,7 @@ export function createFighter3D(kind, scene, glowMap) {
     }
     if (f.victory || mode === 'select') {
       torso.rotation.z = -.1;
-      arms[1].arm.rotation.z = broad ? .6 : 2.65; arms[1].fore.rotation.z = broad ? 1.15 : -.2;
+      arms[1].arm.rotation.z = broad ? .6 : f.victory ? 2.65 : .85; arms[1].fore.rotation.z = broad ? 1.15 : f.victory ? -.2 : .4;
       arms[0].arm.rotation.z = -.4; arms[0].fore.rotation.z = -.8;
     }
     glow.emissiveIntensity = (f.state === 'attack' ? 2.8 : 1.5) + idle * .16;
