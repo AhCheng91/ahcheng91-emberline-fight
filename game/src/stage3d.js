@@ -22,8 +22,7 @@ export function createStage3D(canvas) {
   const dark = new T.MeshStandardMaterial({ color: '#091218', metalness: 0.8, roughness: 0.56 });
   const wallMat = new T.MeshStandardMaterial({ color: '#16212c', metalness: 0.35, roughness: 0.85 });
   const trim = new T.MeshStandardMaterial({ color: '#27373d', metalness: 0.65, roughness: 0.45 });
-  const hot = new T.MeshBasicMaterial({ color: '#bc4719', toneMapped: false });
-  const whiteHot = new T.MeshBasicMaterial({ color: '#ff9a35', toneMapped: false });
+  const hot = new T.MeshBasicMaterial({ color: '#9b571f', toneMapped: false });
   const mesh = (geometry, material, x, y, z, parent = scene) => {
     const m = new T.Mesh(geometry, material); m.position.set(x, y, z); parent.add(m); return m;
   };
@@ -106,17 +105,16 @@ export function createStage3D(canvas) {
   }
   for (const x of [-4.8, 4.8]) {
     const g = new T.Group(); g.position.set(x, 0, -1.9); scene.add(g);
-    floorPool(x, -1.45, '#ff5a18', 2.75, .28);
-    box(1.3, 3.55, .9, metal, 0, 1.72, 0, g); box(1.56, .22, 1.12, trim, 0, .1, 0, g);
+    floorPool(x, -.95, '#ff6b24', 2.4, .34);
+    box(1.3, 3.55, .9, dark, 0, 1.72, 0, g); box(1.56, .22, 1.12, metal, 0, .1, 0, g);
     box(1.4, .26, 1.0, trim, 0, 3.4, 0, g);
     box(.78, 1.85, .055, dark, 0, 1.35, .47, g);
     for (let i = 0; i < 3; i++) {
-      box(.62, .075, .075, hot, 0, .55 + i * .2, .54, g);
-      box(.16, .028, .018, whiteHot, -.18, .55 + i * .2, .585, g);
+      box(.44, .028, .035, hot, 0, .46 + i * .16, .54, g);
     }
     box(.07, 2.15, .08, trim, -.54, 1.45, .5, g); box(.07, 2.15, .08, trim, .54, 1.45, .5, g);
-    const halo = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: '#ff671d', transparent: true, opacity: .35, blending: T.AdditiveBlending, depthWrite: false }));
-    halo.position.set(0, .72, .51); halo.scale.set(2.2, 1.8, 1); g.add(halo);
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: '#dc601d', transparent: true, opacity: .08, blending: T.AdditiveBlending, depthWrite: false }));
+    halo.position.set(0, .6, .51); halo.scale.set(1.2, .9, 1); g.add(halo);
   }
   const links = new T.InstancedMesh(new T.TorusGeometry(.07, .017, 4, 9), trim, 126);
   const dummy = new T.Object3D(); let k = 0;
