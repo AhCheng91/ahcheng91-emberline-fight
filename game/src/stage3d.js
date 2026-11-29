@@ -89,12 +89,6 @@ export function createStage3D(canvas) {
     // distant city light slivers through the openings
     box(.035, .2 + (Math.abs(x) % .4), .02, new T.MeshBasicMaterial({ color: '#25454e' }), x - .4, 1.9, -4);
   }
-  const signMap = texture(512, c => {
-    c.fillStyle = '#0e1a23'; c.fillRect(0, 0, 512, 512); c.strokeStyle = '#536069'; c.lineWidth = 4; c.strokeRect(14, 164, 484, 174);
-    c.textAlign = 'center'; c.fillStyle = '#647982'; c.font = 'bold 25px Arial'; c.fillText('ROOFTOP  /  SECTOR 09', 256, 246);
-    c.font = '14px Arial'; c.fillStyle = '#425962'; c.fillText('FURNACE ACCESS // 09', 256, 282);
-  });
-  mesh(new T.PlaneGeometry(3.4, 3.4), new T.MeshBasicMaterial({ map: signMap, transparent: false }), 0, 3.35, -3.28);
   // Dark overhead catwalk and pipe run: structure without the old bright checker wallpaper.
   box(16, .12, .34, trim, 0, 4.35, -2.65);
   box(16, .06, .48, metal, 0, 4.2, -2.65);
@@ -135,11 +129,17 @@ export function createStage3D(canvas) {
     const center = fighters ? (fighters[0].x + fighters[1].x) / 2 : 0;
     const distance = fighters ? Math.abs(fighters[0].x - fighters[1].x) : 3.4;
     const impact = Math.max(0, 1 - (frame - (match.lastImpactFrame ?? -100)) / 20);
-    const close = mode === 'cover' || mode === 'clash';
-    const z = Math.max(close ? 7.7 : 8.4, distance * .88 + 4.6) - impact * .22;
+    const menu = mode === 'select' || mode === 'title', guide = mode === 'range';
+    const result = mode === 'ko' || match.phase === 'matchOver' || match.phase === 'roundOver';
+    // Keep the guide/menu breathing room; live fighters fill roughly 380 of the 720 vertical pixels.
+    const baseZ = menu || guide ? 8.4 : result ? 8.8 : STAGE.camera.z;
+    const z = Math.max(baseZ, distance * .88 + 4.6) - impact * .22;
     const shake = Math.max(0, 1 - (frame - (match.lastImpactFrame ?? -100)) / 9) * .035;
-    camera.position.set(center * .65 + Math.sin(frame * 2.4) * shake, (close ? 2.2 : 2.5) + Math.cos(frame * 2.7) * shake, z);
-    camera.lookAt(center * .65, mode === 'select' ? 1.35 : 1.26 + Math.sin(t * .32) * .015, 0);
+    const fallen = result && fighters?.find(f => f.state === 'ko');
+    const cameraX = center * .65 - (fallen ? fallen.facing * .45 : 0);
+    const targetY = menu || guide ? (mode === 'select' ? 1.35 : 1.26) : STAGE.camera.targetY;
+    camera.position.set(cameraX + Math.sin(frame * 2.4) * shake, (menu || guide ? 2.5 : STAGE.camera.y) + Math.cos(frame * 2.7) * shake, z);
+    camera.lookAt(cameraX, targetY + Math.sin(t * .32) * .015, 0);
     camera.updateMatrixWorld();
     for (let i = 0; i < 66; i++) {
       emberPositions[i * 3] = ((i * 71 % 137) / 137 - .5) * 16 + Math.sin(t * .4 + i) * .15;

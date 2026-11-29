@@ -58,7 +58,7 @@ export function createHud(canvas) {
     if (mode === 'range') return;
     m.fighters.forEach(meter);
      text('EMBERLINE', 640, 673, 22, '#f0f8fa', 'center', 900, 5, true);
-     text('FORGE DUEL // 09', 640, 695, 10, '#687e8a', 'center', 600, 3);
+     text('FOUNDRY NINE // 09', 640, 695, 10, '#687e8a', 'center', 600, 3);
     if (mode !== 'range') text('P  PAUSE     T  REACH GUIDE', 640, 716, 9, '#516570', 'center', 500, 1.1);
   }
   function controls(x, player, name, move, attack, special, color) {
@@ -77,7 +77,7 @@ export function createHud(canvas) {
     controls(68, 'P1', 'VOLT', 'A / D  MOVE     W  JUMP     S  CROUCH', 'F  LIGHT     G  HEAVY     H  SUPER     L SHIFT  GUARD', 'FORWARD + F  STATIC LUNGE', HUD.cyan);
     controls(732, 'P2', 'KILN', '← / →  MOVE     ↑  JUMP     ↓  CROUCH', 'J / K / L  ATTACKS     ,  GUARD    (OR NUMPAD 1 / 2 / 3 / 0)', 'DOWN + J  FURNACE SLAM', HUD.orange);
     text('PRESS ENTER', 640, 678, 23, white, 'center', 800, 5);
-    text('BEST OF THREE   /   HOLD AWAY TO GUARD   /   SUPER COSTS 50', 640, 707, 10, muted, 'center', 600, 1.6);
+    text('FOUNDRY NINE   /   BEST OF THREE   /   HOLD AWAY TO GUARD   /   SUPER COSTS 50', 640, 707, 10, muted, 'center', 600, 1.6);
   }
   function versus() {
     text('CHOOSE YOUR SIDE OF THE FIRE', 640, 54, 13, muted, 'center', 700, 3);
@@ -96,10 +96,8 @@ export function createHud(canvas) {
       });
     }
     text('VS', 640, 355, 76, '#ffffff', 'center', 900, 1, true);
-    text('STAGE  /  09', 640, 570, 11, muted, 'center', 700, 3);
-    text('FOUNDRY NINE', 640, 607, 29, white, 'center', 800, 5);
     text('PRESS ENTER TO FIGHT', 640, 678, 19, white, 'center', 800, 4);
-    text('T  TRAINING / REACH GUIDE', 640, 706, 10, muted, 'center', 600, 2);
+    text('FOUNDRY NINE // 09   /   T  TRAINING / REACH GUIDE', 640, 706, 10, muted, 'center', 600, 2);
   }
   function training(m, stage) {
     polygon([[557, 135], [723, 135], [712, 163], [568, 163]], '#0c2029', '#5c7f8e');
@@ -122,6 +120,7 @@ export function createHud(canvas) {
       });
     });
     text('LONG ARC', 440, 710, 9, HUD.cyan, 'center', 600, 2); text('SHORT FUSE', 924, 710, 9, HUD.orange, 'center', 600, 2);
+    text('FOUNDRY NINE // 09', 640, 710, 9, muted, 'center', 600, 1);
   }
   function combatFeedback(m, stage) {
     for (let i = 0; i < 2; i++) {
@@ -136,9 +135,9 @@ export function createHud(canvas) {
     if (call && m.frame - call.frame < 90) {
       c.save(); c.globalAlpha = Math.min(1, (90 - (m.frame - call.frame)) / 20);
       const right = call.owner === 1, x = right ? 1226 : 54;
-      line(right ? x - 85 : x, 543, right ? x : x + 85, 543, colors[call.owner], 2);
-      text(call.move.name, x, 582, 34, white, right ? 'right' : 'left', 900, 2, true);
-      text(call.move.key === 'super' ? 'SUPER ART' : call.combo > 1 ? 'CANCEL CONFIRMED' : 'HEAVY IMPACT', x, 606, 10, colors[call.owner], right ? 'right' : 'left', 700, 3); c.restore();
+      line(right ? x - 85 : x, 582, right ? x : x + 85, 582, colors[call.owner], 2);
+      text(call.move.name, x, 613, 28, white, right ? 'right' : 'left', 900, 2, true);
+      text(call.move.key === 'super' ? 'SUPER ART' : call.combo > 1 ? 'CANCEL CONFIRMED' : 'HEAVY IMPACT', x, 632, 9, colors[call.owner], right ? 'right' : 'left', 700, 2); c.restore();
     }
   }
   function draw(m, screen = 'fight', stage, options = {}) {
