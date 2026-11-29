@@ -39,6 +39,11 @@ export function createFighter3D(kind, scene, glowMap) {
     sphere: new T.SphereGeometry(1, 14, 10),
     cylinder: new T.CylinderGeometry(1, 1, 1, 10),
     taper: new T.CylinderGeometry(.72, 1, 1, 8),
+    // Rounded cap, broad shoulder line, then a continuous slope into the upper arm.
+    shoulder: broad ? new T.LatheGeometry([
+      [.38, -.8], [.5, -.62], [.73, -.35], [.94, -.1], [1, .06],
+      [.95, .22], [.78, .38], [.49, .48], [.18, .53], [0, .54],
+    ].map(([r, y]) => new T.Vector2(r, y)), 24) : null,
   };
   function part(parent, shape, mat, x, y, z, sx, sy, sz, rz = 0, rx = 0) {
     const m = new T.Mesh(geo[shape], mat);
@@ -110,7 +115,7 @@ export function createFighter3D(kind, scene, glowMap) {
     const arm = new T.Group(); arm.position.set(side * (broad ? .5 : .31), .68, side * .02); torso.add(arm);
     part(arm, 'sphere', joint, 0, 0, 0, broad ? .24 : .16, broad ? .22 : .16, broad ? .24 : .16);
     // Sloped shoulder shells make the silhouette wider at the top, not at every layer.
-    part(arm, 'taper', broad ? armor : plate, 0, -.06, 0, broad ? .39 : .22, broad ? .3 : .2, broad ? .34 : .21, side * .2);
+    part(arm, broad ? 'shoulder' : 'taper', broad ? armor : plate, 0, -.06, 0, broad ? .39 : .22, broad ? .3 : .2, broad ? .34 : .21, side * .2);
     part(arm, 'taper', dark, 0, -.27, 0, broad ? .24 : .13, broad ? .36 : .25, broad ? .24 : .13, -side * .08);
     part(arm, 'box', broad ? plate : armor, .02, -.27, .12, broad ? .25 : .14, broad ? .24 : .22, broad ? .13 : .08, side * .08);
     const fore = new T.Group(); fore.position.y = -.5; arm.add(fore);
