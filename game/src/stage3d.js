@@ -130,15 +130,16 @@ export function createStage3D(canvas) {
     const distance = fighters ? Math.abs(fighters[0].x - fighters[1].x) : 3.4;
     const impact = Math.max(0, 1 - (frame - (match.lastImpactFrame ?? -100)) / 20);
     const menu = mode === 'select' || mode === 'title', guide = mode === 'range';
+    const closeup = mode === 'cover' || mode === 'clash';
     const result = mode === 'ko' || match.phase === 'matchOver' || match.phase === 'roundOver';
-    // Keep the guide/menu breathing room; live fighters fill roughly 380 of the 720 vertical pixels.
+    // Keep guide/menu breathing room; cover/clash move 12% closer after the distance limit.
     const baseZ = menu || guide ? 8.4 : result ? 8.8 : STAGE.camera.z;
-    const z = Math.max(baseZ, distance * .88 + 4.6) - impact * .22;
+    const z = (Math.max(baseZ, distance * .88 + 4.6) - impact * .22) * (closeup ? .88 : 1);
     const shake = Math.max(0, 1 - (frame - (match.lastImpactFrame ?? -100)) / 9) * .035;
     const fallen = result && fighters?.find(f => f.state === 'ko');
     const cameraX = center * .65 - (fallen ? fallen.facing * .45 : 0);
-    const targetY = menu || guide ? (mode === 'select' ? 1.35 : 1.26) : STAGE.camera.targetY;
-    camera.position.set(cameraX + Math.sin(frame * 2.4) * shake, (menu || guide ? 2.5 : STAGE.camera.y) + Math.cos(frame * 2.7) * shake, z);
+    const targetY = menu || guide ? (mode === 'select' ? 1.35 : 1.26) : closeup ? 1.36 : STAGE.camera.targetY;
+    camera.position.set(cameraX + Math.sin(frame * 2.4) * shake, (menu || guide ? 2.5 : STAGE.camera.y - (closeup ? .22 : 0)) + Math.cos(frame * 2.7) * shake, z);
     camera.lookAt(cameraX, targetY + Math.sin(t * .32) * .015, 0);
     camera.updateMatrixWorld();
     for (let i = 0; i < 66; i++) {
