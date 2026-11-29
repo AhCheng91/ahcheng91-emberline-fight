@@ -81,19 +81,19 @@ export function createHud(canvas) {
   }
   function versus() {
     text('CHOOSE YOUR SIDE OF THE FIRE', 640, 54, 13, muted, 'center', 700, 3);
-     text('VOLT', 68, 305, 61, HUD.cyan, 'left', 900, 4, true);
-     text('ARC DUELIST', 72, 331, 12, white, 'left', 700, 2);
-     text('KILN', 1212, 305, 61, HUD.orange, 'right', 900, 4, true);
-     text('FURNACE BRUISER', 1208, 331, 12, white, 'right', 700, 2);
-     const values = [[2, 5, 5], [5, 2, 3]];
-     c.fillStyle = '#06131dcc'; c.fillRect(58, 348, 300, 148); c.fillRect(922, 348, 300, 148);
-     c.strokeStyle = '#29434d'; c.lineWidth = 1; c.strokeRect(58, 348, 300, 148); c.strokeRect(922, 348, 300, 148);
-     for (let i = 0; i < 2; i++) {
-       const x = i ? 942 : 78, barX = i ? 1042 : 178;
-       ['POWER', 'SPEED', 'REACH'].forEach((label, j) => {
-         text(label, x, 376 + j * 41, 10, muted, 'left', 700, 2);
-         for (let k = 0; k < 5; k++) polygon([[barX + k * 34, 386 + j * 41], [barX + k * 34 + 26, 386 + j * 41], [barX + k * 34 + 22, 393 + j * 41], [barX + k * 34 - 4, 393 + j * 41]], k < values[i][j] ? colors[i] : '#24343d');
-       });
+    const values = [[2, 5, 5], [5, 2, 3]];
+    for (let i = 0; i < 2; i++) {
+      const panelX = i ? 922 : 58, x = panelX + 20, barX = panelX + 108;
+      const nameX = i ? panelX + 300 : panelX, align = i ? 'right' : 'left';
+      text(i ? 'KILN' : 'VOLT', nameX, 546, 44, colors[i], align, 900, 4, true);
+      text(i ? 'FURNACE BRUISER' : 'ARC DUELIST', nameX, 570, 11, white, align, 700, 2);
+      c.fillStyle = '#06131ddd'; c.fillRect(panelX, 586, 300, 98);
+      c.strokeStyle = '#29434d'; c.lineWidth = 1; c.strokeRect(panelX, 586, 300, 98);
+      ['POWER', 'SPEED', 'REACH'].forEach((label, j) => {
+        const y = 610 + j * 28;
+        text(label, x, y, 10, muted, 'left', 700, 2);
+        for (let k = 0; k < 5; k++) polygon([[barX + k * 34, y - 8], [barX + k * 34 + 26, y - 8], [barX + k * 34 + 22, y - 1], [barX + k * 34 - 4, y - 1]], k < values[i][j] ? colors[i] : '#24343d');
+      });
     }
     text('VS', 640, 355, 76, '#ffffff', 'center', 900, 1, true);
     text('STAGE  /  09', 640, 570, 11, muted, 'center', 700, 3);
