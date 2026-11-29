@@ -118,7 +118,7 @@ export function createFx3D(stage, models) {
       shield.position.set(f.x, f.crouching ? .72 : 1.15, .4); shield.scale.set(f.facing, f.crouching ? .75 : 1, 1);
       reachGuides[i].visible = mode === 'range'; reachGuides[i].position.set(f.x, .035 + i * .003, 0); reachGuides[i].rotation.y = f.facing < 0 ? Math.PI : 0;
       const trail = trails[i], move = f.move;
-      const trailStart = move ? move.startup + move.active - 3 : 0;
+      const trailStart = move ? move.startup + Math.max(0, move.active - 4) : 0;
       const swinging = f.state === 'attack' && move && f.moveFrame >= trailStart && f.moveFrame < move.startup + move.active + 3;
       trail.mesh.visible = Boolean(swinging && (i === 0 || move.key !== 'light'));
       trail.core.visible = trail.mesh.visible;
