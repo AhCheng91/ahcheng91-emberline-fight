@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { FIGHTERS } from './config.js';
 
-export function createFx3D(stage) {
+export function createFx3D(stage, models) {
   const { scene, glowMap } = stage;
   const dummy = new T.Object3D(), color = new T.Color();
   const streaks = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, fog: false, depthTest: false, depthWrite: false }), 200);
@@ -54,6 +54,7 @@ export function createFx3D(stage) {
   }
   function update(m, mode) {
     let sparkCount = 0, dustCount = 0, contactCount = 0, waveCount = 0, flash = 0;
+    const guardImpacts = new Map();
     contacts.forEach(p => p.g.visible = false); waves.forEach(w => w.visible = false);
     cracks.visible = false;
     for (const event of m.history) {
@@ -61,8 +62,12 @@ export function createFx3D(stage) {
       if (age < 0 || age > 38 || !['hit', 'block', 'super', 'shockwave'].includes(event.type)) continue;
       const rand = random(event.seed), hit = event.type === 'hit', block = event.type === 'block';
       if (hit || block) {
+        const raisedGuard = hit && event.owner === 0 && event.move?.key === 'heavy'
+          && m.fighters[event.defender]?.state === 'hitstun' && m.fighters[event.defender]?.interruptedMove?.key === 'heavy';
+        const contact = raisedGuard ? models[event.defender].guardContact() : new T.Vector3(event.x, event.y, .36);
+        if (raisedGuard && age < 15) guardImpacts.set(event.owner, contact);
         if (age < 15 && contactCount < contacts.length) {
-          const p = contacts[contactCount++]; p.g.visible = true; p.g.position.set(event.x, event.y, .36);
+          const p = contacts[contactCount++]; p.g.visible = true; p.g.position.copy(contact);
           p.core.scale.setScalar(Math.max(.1, 1 - age / 14));
           p.circle.scale.setScalar(.9 + age * .06); p.circle.material.opacity = .85 * (1 - age / 15);
           p.circle.material.color.set(block ? '#89eaff' : '#ff9a40');
@@ -73,7 +78,7 @@ export function createFx3D(stage) {
           const angle = rand() * Math.PI * 2, speed = 1.4 + rand() * 4.2;
           const length = .07 + rand() * .24, radius = .04 + age / 60 * speed;
           if (age > 22) continue;
-          dummy.position.set(event.x + Math.cos(angle) * radius, event.y + Math.sin(angle) * radius - age * age * .00019, .42 + (rand() - .5) * .45);
+          dummy.position.set(contact.x + Math.cos(angle) * radius, contact.y + Math.sin(angle) * radius - age * age * .00019, contact.z + .06 + (rand() - .5) * .45);
           dummy.rotation.set(0, 0, angle); dummy.scale.set(length * (1 - age / 25), .009 + rand() * .009, .008); dummy.updateMatrix();
           streaks.setMatrixAt(sparkCount, dummy.matrix); color.set(i % 3 ? (block ? '#a6faff' : '#ffab4e') : '#ffffff'); streaks.setColorAt(sparkCount++, color);
         }
@@ -114,14 +119,17 @@ export function createFx3D(stage) {
       trail.mesh.visible = Boolean(swinging && (i === 0 || move.key !== 'light'));
       if (trail.mesh.visible) {
         const age = Math.max(0, f.moveFrame - move.startup), heavy = move.key === 'heavy';
-        const end = heavy ? .85 + age * .04 : .55, span = heavy ? .85 : .6;
+        const contact = guardImpacts.get(i), origin = contact && models[i].weaponOrigin();
+        const radius = contact && origin ? Math.hypot(contact.x - origin.x, contact.y - origin.y) : null;
+        const end = origin ? Math.atan2(contact.y - origin.y, (contact.x - origin.x) * f.facing) : heavy ? .85 + age * .04 : .55;
+        const span = origin ? 1.55 : heavy ? .85 : .6;
         for (let j = 0; j < 34; j++) {
           const u = j / 33, angle = end - span * u;
           for (let side = 0; side < 2; side++) {
-            const r = (i ? 1.35 : 2.25) - side * .18 * Math.sin(u * Math.PI), p = (j * 2 + side) * 3;
-            trail.positions[p] = f.x + f.facing * (.2 + Math.cos(angle) * r);
-            trail.positions[p + 1] = f.y + 1.05 + Math.sin(angle) * r;
-            trail.positions[p + 2] = -.1;
+            const r = (radius ?? (i ? 1.35 : 2.25)) - side * (origin ? .1 : .18) * Math.sin(u * Math.PI), p = (j * 2 + side) * 3;
+            trail.positions[p] = (origin?.x ?? f.x + f.facing * .2) + f.facing * Math.cos(angle) * r;
+            trail.positions[p + 1] = (origin?.y ?? f.y + 1.05) + Math.sin(angle) * r;
+            trail.positions[p + 2] = origin ? contact.z : -.1;
           }
         }
         trail.mesh.material.opacity = Math.max(.08, .52 - age * .022); trail.geometry.attributes.position.needsUpdate = true;

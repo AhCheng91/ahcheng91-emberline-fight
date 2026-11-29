@@ -24,7 +24,6 @@ export function createFighter3D(kind, scene, glowMap) {
     color: spec.palette.core, emissive: broad ? '#ff5a18' : '#29e8ff',
     emissiveIntensity: 3.2, metalness: .08, roughness: .26, toneMapped: false,
   });
-  const core = new T.MeshBasicMaterial({ color: spec.palette.core, toneMapped: false, fog: false });
   const energy = new T.MeshBasicMaterial({
     color: '#43edff', transparent: true, opacity: .7, blending: T.AdditiveBlending,
     depthWrite: false, toneMapped: false, fog: false, side: T.DoubleSide,
@@ -129,14 +128,14 @@ export function createFighter3D(kind, scene, glowMap) {
       part(fore, 'sphere', joint, 0, -.62, .02, .13, .12, .13);
       part(fore, 'box', plate, .02, -.64, .12, .16, .12, .08);
       const bladeShape = new T.Shape();
-      bladeShape.moveTo(-.055, 0); bladeShape.lineTo(.055, 0); bladeShape.lineTo(.046, -.58);
-      bladeShape.lineTo(.024, -1.38); bladeShape.lineTo(0, -2.2); bladeShape.lineTo(-.018, -1.5);
-      bladeShape.lineTo(-.046, -.58); bladeShape.closePath();
-      blade = new T.Mesh(new T.ExtrudeGeometry(bladeShape, { depth: .075, bevelEnabled: true, bevelSegments: 1, bevelSize: .01, bevelThickness: .01 }), energy);
+      bladeShape.moveTo(-.018, 0); bladeShape.lineTo(.018, 0); bladeShape.lineTo(.015, -.58);
+      bladeShape.lineTo(.008, -1.38); bladeShape.lineTo(0, -2.2); bladeShape.lineTo(-.006, -1.5);
+      bladeShape.lineTo(-.015, -.58); bladeShape.closePath();
+      blade = new T.Mesh(new T.ExtrudeGeometry(bladeShape, { depth: .018, bevelEnabled: true, bevelSegments: 1, bevelSize: .003, bevelThickness: .003 }), energy);
       blade.position.set(.02, -.67, .2); fore.add(blade);
-      const coreShape = new T.Shape(); coreShape.moveTo(-.012, -.06); coreShape.lineTo(.012, -.06); coreShape.lineTo(.008, -1.95); coreShape.lineTo(0, -2.1); coreShape.lineTo(-.008, -1.95); coreShape.closePath();
-      const bladeCore = new T.Mesh(new T.ExtrudeGeometry(coreShape, { depth: .018, bevelEnabled: false }), core);
-      bladeCore.position.set(.02, -.67, .245); fore.add(bladeCore);
+      const coreShape = new T.Shape(); coreShape.moveTo(-.004, -.02); coreShape.lineTo(.004, -.02); coreShape.lineTo(.003, -1.95); coreShape.lineTo(0, -2.18); coreShape.lineTo(-.003, -1.95); coreShape.closePath();
+      const bladeCore = new T.Mesh(new T.ExtrudeGeometry(coreShape, { depth: .006, bevelEnabled: false }), new T.MeshBasicMaterial({ color: '#f4ffff', toneMapped: false, fog: false }));
+      bladeCore.position.set(.02, -.67, .223); fore.add(bladeCore);
     }
     arms.push({ arm, fore });
   }
@@ -161,7 +160,7 @@ export function createFighter3D(kind, scene, glowMap) {
     const t = frame / 60, idle = Math.sin(t * 2.7 + (broad ? 1 : 0));
     root.position.set(f.x, f.y || 0, 0); root.scale.set(f.facing, 1, 1); root.rotation.z = 0;
     body.position.y = idle * .014; body.rotation.set(0, broad ? -.1 : -.13, -.018);
-    torso.rotation.z = -.035; head.rotation.z = .025;
+    torso.rotation.z = -.035; head.rotation.z = .025; head.position.y = broad ? 1.91 : 1.98;
     const walking = f.state === 'walk' ? Math.sin(frame * .18) : 0;
     legs[0].leg.rotation.z = broad ? -.18 + walking * .18 : -.24 + walking * .26;
     legs[1].leg.rotation.z = broad ? .2 - walking * .18 : .29 - walking * .26;
@@ -179,6 +178,7 @@ export function createFighter3D(kind, scene, glowMap) {
         arms[1].arm.rotation.z = active ? 1.34 - recovery * 1.0 : -.45 * startup;
         arms[1].fore.rotation.z = active ? .08 : .28; body.position.y += active ? .06 : -.06 * startup;
         torso.rotation.z = active ? -.14 : .1;
+        if (active) body.rotation.z = -.14 * (1 - recovery);
       }
       if (broad && (move.key === 'heavy' || move.key === 'super')) {
         for (const a of arms) { a.arm.rotation.z = active ? 1.0 - recovery * .72 : 2.2 * startup; a.fore.rotation.z = .12; }
@@ -198,7 +198,12 @@ export function createFighter3D(kind, scene, glowMap) {
     if (f.state === 'hitstun') {
       body.rotation.z = broad ? -.2 : -.22; torso.rotation.z = -.18; head.rotation.z = -.16;
       arms[1].arm.rotation.z = broad ? -.28 : -.3; arms[1].fore.rotation.z = broad ? .35 : .3;
-      if (broad && f.interruptedMove?.key === 'heavy') { arms[0].arm.rotation.z = 1.9; arms[1].arm.rotation.z = 1.05; }
+      if (broad && f.interruptedMove?.key === 'heavy') {
+        // Catch the rising arc on the near forearm; the head and shoulder ridge recoil clear of it.
+        body.rotation.z = -.16; torso.rotation.z = -.08; head.rotation.z = -.04; head.position.y = 2.14;
+        arms[0].arm.rotation.z = -.3; arms[0].fore.rotation.z = -.4;
+        arms[1].arm.rotation.z = 1.05; arms[1].fore.rotation.z = 1.85;
+      }
     }
     if (f.state === 'ko') {
       const fall = Math.min(1, (f.koFrame || 0) / 48);
@@ -226,5 +231,7 @@ export function createFighter3D(kind, scene, glowMap) {
     }
     shadow.position.set(f.x, .018, .05); shadow.scale.set(broad ? 1.15 : .75, 1, 1);
   }
-  return { root, pose };
+  function guardContact() { return arms[1].fore.localToWorld(new T.Vector3(.1, -.28, .3)); }
+  function weaponOrigin() { return blade?.localToWorld(new T.Vector3(0, 0, .02)); }
+  return { root, pose, guardContact, weaponOrigin };
 }

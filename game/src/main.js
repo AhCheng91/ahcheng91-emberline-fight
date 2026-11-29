@@ -17,7 +17,7 @@ const match = new Match(Number(params.get('seed') || 7));
 const stage = createStage3D(document.querySelector('#world'));
 const models = ['volt', 'kiln'].map(kind => createFighter3D(kind, stage.scene, stage.glowMap));
 const hud = createHud(document.querySelector('#hud'));
-const fx = createFx3D(stage), audio = createAudio();
+const fx = createFx3D(stage, models), audio = createAudio();
 const input = createInput(() => audio.unlock());
 const status = document.querySelector('#status');
 let screen = 'title', training = false, renderedFrames = 0, frameMs = 0, accumulator = 0, last = performance.now();
