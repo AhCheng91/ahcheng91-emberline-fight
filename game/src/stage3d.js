@@ -1,0 +1,174 @@
+// FOUNDRY NINE: quiet industrial architecture, three lights, floor and a deterministic camera rig.
+import * as T from 'three';
+import { STAGE } from './config.js';
+
+export function createStage3D(canvas) {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  // The 3D layer is intentionally economical; the overlaid interface remains full resolution.
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, .7));
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
+  const scene = new T.Scene();
+  scene.background = new T.Color('#080f1a');
+  scene.fog = new T.FogExp2('#0a1821', 0.052);
+  const camera = new T.PerspectiveCamera(STAGE.camera.fov, 16 / 9, 0.1, 80);
+  const warm = new T.DirectionalLight('#ff9b56', 3.2); warm.position.set(5, 6, 3);
+  const rim = new T.DirectionalLight('#4deaff', 3.1); rim.position.set(-5, 4, 1);
+  const fill = new T.HemisphereLight('#8199a6', '#101720', 1.35);
+  scene.add(warm, rim, fill);
+  const metal = new T.MeshStandardMaterial({ color: '#162630', metalness: 0.7, roughness: 0.42 });
+  const wallMat = new T.MeshStandardMaterial({ color: '#16212c', metalness: 0.35, roughness: 0.85 });
+  const trim = new T.MeshStandardMaterial({ color: '#27373d', metalness: 0.65, roughness: 0.45 });
+  const hot = new T.MeshBasicMaterial({ color: '#ff8a34' });
+  const whiteHot = new T.MeshBasicMaterial({ color: '#ffddb2' });
+  const mesh = (geometry, material, x, y, z, parent = scene) => {
+    const m = new T.Mesh(geometry, material); m.position.set(x, y, z); parent.add(m); return m;
+  };
+  const box = (w, h, d, mat, x, y, z, parent) => mesh(new T.BoxGeometry(w, h, d), mat, x, y, z, parent);
+  function texture(size, draw) {
+    const el = document.createElement('canvas'); el.width = el.height = size;
+    draw(el.getContext('2d'), size);
+    const tex = new T.CanvasTexture(el); tex.colorSpace = T.SRGBColorSpace; return tex;
+  }
+  const floorMap = texture(1024, (c, n) => {
+    c.fillStyle = '#091219'; c.fillRect(0, 0, n, n);
+    for (let i = 0; i < 2400; i++) {
+      const x = (i * 317 % n), y = (i * 173 % n);
+      c.strokeStyle = i % 4 ? '#101d25' : '#223039'; c.lineWidth = 0.5;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + 4 + i % 37, y + 1); c.stroke();
+    }
+    c.strokeStyle = '#26333a'; c.lineWidth = 2;
+    for (let i = 0; i <= 8; i++) {
+      c.beginPath(); c.moveTo(i * 128, 0); c.lineTo(i * 128, n); c.stroke();
+      c.beginPath(); c.moveTo(0, i * 128); c.lineTo(n, i * 128); c.stroke();
+    }
+    c.strokeStyle = '#8e6333'; c.lineWidth = 4; c.beginPath(); c.arc(512, 512, 178, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = '#4c4540'; c.lineWidth = 2; c.beginPath(); c.arc(512, 512, 166, 0, Math.PI * 2); c.stroke();
+    for (let i = 0; i < 64; i++) {
+      c.save(); c.translate(512, 512); c.rotate(i * Math.PI / 32); c.fillStyle = i % 4 ? '#5e4c32' : '#c28e45';
+      c.fillRect(174, -2, 10, 3); c.restore();
+    }
+    c.font = 'bold 19px Arial'; c.fillStyle = '#685640'; c.textAlign = 'center';
+    c.fillText('N I N E   /   H O T   Z O N E', 512, 805);
+  });
+  const floor = mesh(new T.PlaneGeometry(23, 16), new T.MeshStandardMaterial({ map: floorMap, metalness: 0.65, roughness: 0.33 }), 0, -0.015, 0);
+  floor.rotation.x = -Math.PI / 2;
+  box(23, 0.3, 16, metal, 0, -0.2, 0);
+  for (let x = -10; x <= 10; x += 2) {
+    box(0.035, 0.015, 0.55, trim, x, 0.005, 3.4);
+  }
+  const glowMap = texture(128, (c, n) => {
+    const g = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+    g.addColorStop(0, 'rgba(255,255,255,.6)'); g.addColorStop(.25, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.fillRect(0, 0, n, n);
+  });
+  function floorPool(x, z, color, size, opacity) {
+    const p = mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map: glowMap, color, transparent: true, opacity, depthWrite: false, blending: T.AdditiveBlending }), x, 0.012, z);
+    p.rotation.x = -Math.PI / 2; return p;
+  }
+  floorPool(-4.5, -1.9, '#00b9cf', 6, .15);
+  floorPool(4.5, -1.9, '#ff5a18', 6, .6);
+
+  // Repeated actual arch-shaped openings, each with a heavy cast-metal rib.
+  box(26, 0.8, .7, wallMat, 0, .35, -3.8);
+  box(26, 2, .8, wallMat, 0, 5.25, -3.8);
+  const archShape = new T.Shape();
+  archShape.moveTo(-1.4, 0); archShape.lineTo(1.4, 0); archShape.lineTo(1.4, 4.6); archShape.lineTo(-1.4, 4.6); archShape.closePath();
+  const hole = new T.Path(); hole.moveTo(-.91, .6); hole.lineTo(-.91, 2.6); hole.absarc(0, 2.6, .91, Math.PI, 0, true); hole.lineTo(.91, .6); hole.closePath(); archShape.holes.push(hole);
+  const wallGeo = new T.ShapeGeometry(archShape, 18);
+  for (let x = -11.2; x <= 11.2; x += 2.8) {
+    mesh(wallGeo, wallMat, x, 0, -3.5);
+    const arch = mesh(new T.TorusGeometry(1.01, .065, 5, 24, Math.PI), trim, x, 2.6, -3.42);
+    box(.13, 2.05, .18, trim, x - 1.01, 1.58, -3.42); box(.13, 2.05, .18, trim, x + 1.01, 1.58, -3.42);
+    box(.14, 4.4, .4, metal, x + 1.35, 2.2, -3.35);
+    box(1.3, .025, .1, metal, x, 1.55, -3.65);
+    box(.035, 2.6, .12, trim, x, 2.0, -3.7);
+    mesh(new T.PlaneGeometry(1.8, 3.3), new T.MeshBasicMaterial({ color: x % 3 ? '#0d202a' : '#14252e' }), x, 2, -4.05);
+    // distant city light slivers through the openings
+    box(.035, .2 + (Math.abs(x) % .4), .02, new T.MeshBasicMaterial({ color: '#25454e' }), x - .4, 1.9, -4);
+  }
+  const signMap = texture(512, c => {
+    c.fillStyle = '#0e1a23'; c.fillRect(0, 0, 512, 512); c.strokeStyle = '#536069'; c.lineWidth = 4; c.strokeRect(14, 164, 484, 174);
+    c.textAlign = 'center'; c.fillStyle = '#9aabae'; c.font = 'bold 38px Arial'; c.fillText('FOUNDRY NINE', 256, 237);
+    c.font = '16px Arial'; c.fillStyle = '#55717a'; c.fillText('ROOFTOP  /  SECTOR 09', 256, 282);
+  });
+  mesh(new T.PlaneGeometry(3.4, 3.4), new T.MeshBasicMaterial({ map: signMap, transparent: false }), 0, 3.35, -3.28);
+  for (const x of [-4.8, 4.8]) {
+    const g = new T.Group(); g.position.set(x, 0, -1.9); scene.add(g);
+    box(1.18, 3.25, .85, metal, 0, 1.62, 0, g); box(1.5, .22, 1.12, trim, 0, .1, 0, g);
+    box(1.35, .26, 1.0, trim, 0, 3.15, 0, g);
+    box(.64, 2.45, .05, hot, 0, 1.6, .45, g); box(.22, 2.35, .065, whiteHot, 0, 1.6, .49, g);
+    for (let i = 0; i < 9; i++) box(.92, .085, .12, metal, 0, .5 + i * .27, .53, g);
+    box(.06, 2.8, .06, trim, -.49, 1.6, .5, g); box(.06, 2.8, .06, trim, .49, 1.6, .5, g);
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: '#ff671d', transparent: true, opacity: .35, blending: T.AdditiveBlending, depthWrite: false }));
+    halo.position.set(0, 1.5, .51); halo.scale.set(3.2, 4.7, 1); g.add(halo);
+  }
+  const links = new T.InstancedMesh(new T.TorusGeometry(.07, .017, 4, 9), trim, 126);
+  const dummy = new T.Object3D(); let k = 0;
+  for (const x of [-6.6, -3.2, 3.3, 6.8, 8.3, -8.8]) {
+    for (let i = 0; i < 21; i++) {
+      dummy.position.set(x + Math.sin(i * .12) * .035, 5.2 - i * .105, -2.1); dummy.rotation.set(0, i % 2 * Math.PI / 2, .06 * Math.sin(x)); dummy.updateMatrix(); links.setMatrixAt(k++, dummy.matrix);
+    }
+  }
+  scene.add(links);
+  const emberPositions = new Float32Array(66 * 3);
+  const emberGeo = new T.BufferGeometry(); emberGeo.setAttribute('position', new T.BufferAttribute(emberPositions, 3));
+  const embers = new T.Points(emberGeo, new T.PointsMaterial({ color: '#ff9c52', size: .025, transparent: true, opacity: .65, depthWrite: false })); scene.add(embers);
+  batchStaticMeshes(scene);
+
+  function update(match, mode = 'fight') {
+    const frame = match.frame || 0, t = frame / 60;
+    const fighters = match.fighters;
+    const center = fighters ? (fighters[0].x + fighters[1].x) / 2 : 0;
+    const distance = fighters ? Math.abs(fighters[0].x - fighters[1].x) : 3.4;
+    const impact = Math.max(0, 1 - (frame - (match.lastImpactFrame ?? -100)) / 20);
+    const close = mode === 'cover' || mode === 'clash';
+    const z = Math.max(close ? 7.7 : 8.4, distance * .88 + 4.6) - impact * .22;
+    const shake = Math.max(0, 1 - (frame - (match.lastImpactFrame ?? -100)) / 9) * .035;
+    camera.position.set(center * .65 + Math.sin(frame * 2.4) * shake, (close ? 2.2 : 2.5) + Math.cos(frame * 2.7) * shake, z);
+    camera.lookAt(center * .65, mode === 'select' ? 1.35 : 1.26 + Math.sin(t * .32) * .015, 0);
+    camera.updateMatrixWorld();
+    for (let i = 0; i < 66; i++) {
+      emberPositions[i * 3] = ((i * 71 % 137) / 137 - .5) * 16 + Math.sin(t * .4 + i) * .15;
+      emberPositions[i * 3 + 1] = (i * .173 + t * (.09 + i % 3 * .025)) % 5;
+      emberPositions[i * 3 + 2] = -3 + (i * 19 % 31) / 31 * 5;
+    }
+    emberGeo.attributes.position.needsUpdate = true;
+  }
+  function resize() {
+    const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+  }
+  function project(x, y, z = 0) {
+    const p = new T.Vector3(x, y, z).project(camera); return { x: (p.x + 1) * 640, y: (1 - p.y) * 360 };
+  }
+  resize();
+  return { scene, camera, renderer, glowMap, resize, update, project, draw: () => renderer.render(scene, camera) };
+}
+
+// Bake static architecture by material; software WebGL need not submit hundreds of little boxes.
+export function batchStaticMeshes(root) {
+  root.updateMatrixWorld(true);
+  const groups = new Map();
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || o.material.transparent) return;
+    if (!groups.has(o.material)) groups.set(o.material, []);
+    groups.get(o.material).push(o);
+  });
+  for (const [material, list] of groups) {
+    if (list.length < 2) continue;
+    const attributes = { position: [], normal: [], uv: [] };
+    for (const m of list) {
+      const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone());
+      g.applyMatrix4(m.matrixWorld);
+      for (const key of Object.keys(attributes)) {
+        const a = g.attributes[key];
+        if (a) for (const v of a.array) attributes[key].push(v);
+      }
+      m.removeFromParent(); g.dispose();
+    }
+    const geometry = new T.BufferGeometry();
+    for (const [key, values] of Object.entries(attributes)) geometry.setAttribute(key, new T.Float32BufferAttribute(values, key === 'uv' ? 2 : 3));
+    root.add(new T.Mesh(geometry, material));
+  }
+}
