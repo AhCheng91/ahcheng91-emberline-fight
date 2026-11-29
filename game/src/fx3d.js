@@ -27,11 +27,14 @@ export function createFx3D(stage, models) {
     group.add(edge, field); return group;
   });
   const trails = [0, 1].map(i => {
-    const geometry = new T.BufferGeometry(), positions = new Float32Array(34 * 2 * 3), indices = [];
+    const geometry = new T.BufferGeometry(), positions = new Float32Array(34 * 2 * 3), corePositions = new Float32Array(34 * 3), indices = [];
     for (let j = 0; j < 33; j++) indices.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 1, j * 2 + 3, j * 2 + 2);
     geometry.setAttribute('position', new T.BufferAttribute(positions, 3)); geometry.setIndex(indices);
     const mesh = new T.Mesh(geometry, new T.MeshBasicMaterial({ color: i ? '#ff9b3a' : '#62f4ff', side: T.DoubleSide, transparent: true, opacity: .32, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
-    mesh.frustumCulled = false; scene.add(mesh); return { mesh, geometry, positions };
+    const coreGeometry = new T.BufferGeometry(); coreGeometry.setAttribute('position', new T.BufferAttribute(corePositions, 3));
+    const core = new T.Line(coreGeometry, new T.LineBasicMaterial({ color: '#f4ffff', transparent: true, opacity: .9, depthTest: false, depthWrite: false, toneMapped: false }));
+    mesh.renderOrder = 21; core.renderOrder = 22; mesh.frustumCulled = false; core.frustumCulled = false;
+    scene.add(mesh, core); return { mesh, geometry, positions, core, coreGeometry, corePositions };
   });
   const waves = Array.from({ length: 6 }, () => {
     const m = ring(.5, .025, new T.MeshBasicMaterial({ color: '#ff9b4b', transparent: true, opacity: .7, toneMapped: false }));
@@ -115,24 +118,31 @@ export function createFx3D(stage, models) {
       shield.position.set(f.x, f.crouching ? .72 : 1.15, .4); shield.scale.set(f.facing, f.crouching ? .75 : 1, 1);
       reachGuides[i].visible = mode === 'range'; reachGuides[i].position.set(f.x, .035 + i * .003, 0); reachGuides[i].rotation.y = f.facing < 0 ? Math.PI : 0;
       const trail = trails[i], move = f.move;
-      const swinging = f.state === 'attack' && move && f.moveFrame >= move.startup - 1 && f.moveFrame < move.startup + move.active + 7;
+      const trailStart = move ? move.startup + move.active - 3 : 0;
+      const swinging = f.state === 'attack' && move && f.moveFrame >= trailStart && f.moveFrame < move.startup + move.active + 3;
       trail.mesh.visible = Boolean(swinging && (i === 0 || move.key !== 'light'));
+      trail.core.visible = trail.mesh.visible;
       if (trail.mesh.visible) {
         const age = Math.max(0, f.moveFrame - move.startup), heavy = move.key === 'heavy';
         const contact = guardImpacts.get(i), origin = contact && models[i].weaponOrigin();
         const radius = contact && origin ? Math.hypot(contact.x - origin.x, contact.y - origin.y) : null;
         const end = origin ? Math.atan2(contact.y - origin.y, (contact.x - origin.x) * f.facing) : heavy ? .85 + age * .04 : .55;
-        const span = origin ? 1.55 : heavy ? .85 : .6;
+        const span = origin ? .68 : heavy ? .55 : .42;
+        const width = .09;
         for (let j = 0; j < 34; j++) {
           const u = j / 33, angle = end - span * u;
           for (let side = 0; side < 2; side++) {
-            const r = (radius ?? (i ? 1.35 : 2.25)) - side * (origin ? .1 : .18) * Math.sin(u * Math.PI), p = (j * 2 + side) * 3;
+            const r = (radius ?? (i ? 1.35 : 2.25)) - side * width * Math.sin(u * Math.PI), p = (j * 2 + side) * 3;
             trail.positions[p] = (origin?.x ?? f.x + f.facing * .2) + f.facing * Math.cos(angle) * r;
             trail.positions[p + 1] = (origin?.y ?? f.y + 1.05) + Math.sin(angle) * r;
             trail.positions[p + 2] = origin ? contact.z : -.1;
           }
+          const p = j * 3, a = (j * 2) * 3, b = (j * 2 + 1) * 3;
+          for (let axis = 0; axis < 3; axis++) trail.corePositions[p + axis] = (trail.positions[a + axis] + trail.positions[b + axis]) / 2;
         }
-        trail.mesh.material.opacity = Math.max(.08, .52 - age * .022); trail.geometry.attributes.position.needsUpdate = true;
+        trail.mesh.material.opacity = Math.max(.08, .5 - age * .035); trail.geometry.attributes.position.needsUpdate = true;
+        trail.core.material.opacity = Math.max(.24, .88 - age * .08);
+        trail.coreGeometry.attributes.position.needsUpdate = true;
       }
       if ((f.state === 'walk' || f.state === 'attack') && f.y === 0 && dustCount < 100) {
         for (let j = 0; j < 3; j++) {
