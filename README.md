@@ -1,5 +1,9 @@
 # EMBERLINE
 
+[![make.fun · best-two-player-fighting-game-20261129-1200](https://make.fun/badge/best-two-player-fighting-game-20261129-1200.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
+[![rank](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/AhCheng91/ahcheng91-emberline-fight/rank.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
+[![reward](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/AhCheng91/ahcheng91-emberline-fight/reward.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
+
 An original local two-player 3D fighting game, built for make.fun's **Make the best two-player fighting game** bounty.
 
 VOLT's speed and long arc blade meet KILN's short-range furnace fists on the rooftop of **FOUNDRY NINE**. Win two rounds, confirm a light into a heavy, guard the right height, and spend 50 meter on your super.
