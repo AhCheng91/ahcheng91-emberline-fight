@@ -80,7 +80,7 @@ export class Fighter {
   }
   receiveHit(move, frame, blocked, pushDirection, damage) {
     this.lastHitFrame = frame; this.health = Math.max(0, this.health - damage);
-    this.interruptedMove = this.move; this.move = null; this.buffer = null;
+    this.interruptedMove = this.move || this.interruptedMove; this.move = null; this.buffer = null;
     this.state = this.health === 0 ? 'ko' : blocked ? 'blockstun' : 'hitstun';
     this.stun = blocked ? move.blockstun : move.hitstun;
     this.vx = pushDirection * move.pushback * (blocked ? .2 : .32);

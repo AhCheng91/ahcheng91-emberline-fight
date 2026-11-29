@@ -20,7 +20,7 @@ export class Match {
   }
   nextRound() {
     this.round++; this.timer = MATCH.timer * 60; this.phase = 'intro'; this.phaseFrame = 0;
-    this.fighters.forEach(f => f.reset(Math.min(100, f.meter))); this.projectiles = [];
+    this.fighters.forEach(f => f.reset()); this.projectiles = [];
     this.combo.forEach(c => Object.assign(c, { count: 0, damage: 0, until: 0 }));
     this.emit('round');
   }

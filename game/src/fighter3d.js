@@ -140,6 +140,7 @@ export function createFighter3D(kind, scene, glowMap) {
     if (f.state === 'hitstun') {
       body.rotation.z = -.27; torso.rotation.z = -.22; head.rotation.z = -.2;
       arms[1].arm.rotation.z = -.35; arms[1].fore.rotation.z = .35;
+      if (broad && f.interruptedMove?.key === 'heavy') { arms[0].arm.rotation.z = 2.2; arms[1].arm.rotation.z = 1.2; }
     }
     if (f.state === 'ko') {
       const fall = Math.min(1, (f.koFrame || 0) / 48);

@@ -7,6 +7,7 @@ import { createFighter3D } from './fighter3d.js';
 import { createHud } from './hud.js';
 import { createFx3D } from './fx3d.js';
 import { createAudio } from './audio.js';
+import { stageShot } from './shots.js';
 
 const params = new URLSearchParams(location.search);
 const errors = [];
@@ -20,6 +21,9 @@ const fx = createFx3D(stage), audio = createAudio();
 const input = createInput(() => audio.unlock());
 const status = document.querySelector('#status');
 let screen = 'title', training = false, renderedFrames = 0, frameMs = 0, accumulator = 0, last = performance.now();
+const shot = params.get('shot');
+const replay = shot ? stageShot(shot, match) : null;
+if (replay) { screen = replay.screen; training = replay.mode === 'range'; }
 
 function startFight() { match.reset(); screen = 'fight'; input.clear(); status.textContent = 'Round one. VOLT versus KILN. Fight.'; }
 function menuActions() {
@@ -40,15 +44,16 @@ function fixedStep() {
   for (const event of events) {
     if (screen === 'fight' || screen === 'ko') audio.play(event);
     if (event.type === 'hit') status.textContent = `${match.fighters[event.owner].spec.name}, ${event.move.name}, ${event.damage} damage.`;
-    if (event.type === 'ko' && match.phase === 'matchOver') { screen = 'ko'; status.textContent = `${match.fighters[match.winner]?.spec.name || 'Draw'} wins. R to rematch.`; }
+    if (event.type === 'ko' && match.phase === 'matchOver' && screen === 'fight') { screen = 'ko'; status.textContent = `${match.fighters[match.winner]?.spec.name || 'Draw'} wins. R to rematch.`; }
   }
 }
 function render() {
   const begin = performance.now();
-  stage.update(match, training ? 'range' : screen);
+  const mode = replay?.mode || (training ? 'range' : screen);
+  stage.update(match, mode);
   models.forEach((model, i) => model.pose(match.fighters[i], match.frame, screen === 'select' || screen === 'title' ? 'select' : screen));
-  const flash = fx.update(match, training ? 'range' : screen);
-  stage.draw(); hud.draw(match, screen, stage, { mode: training ? 'range' : screen, flash });
+  const flash = fx.update(match, mode);
+  stage.draw(); hud.draw(match, screen, stage, { mode, flash });
   frameMs = performance.now() - begin; renderedFrames++;
 }
 function frame(now) {
@@ -60,4 +65,8 @@ function resize() { stage.resize(); hud.resize(); }
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'fight') screen = 'paused'; accumulator = 0; last = performance.now(); });
 window.__shotInfo = () => ({ screen, frame: match.frame, frameMs: Math.round(frameMs * 100) / 100, errors, renderedFrames });
-resize(); requestAnimationFrame(frame);
+window.__gameInfo = () => ({ ...match.snapshot(), screen, training, lastContact: match.lastContact, recentEvents: match.history.slice(-4) });
+resize();
+if (replay) {
+  requestAnimationFrame(() => { render(); requestAnimationFrame(() => { render(); window.__shotReady = true; }); });
+} else requestAnimationFrame(frame);
