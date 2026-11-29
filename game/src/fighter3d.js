@@ -161,6 +161,21 @@ export function createFighter3D(kind, scene, glowMap) {
   const aura = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: spec.palette.main, transparent: true, opacity: .11, blending: T.AdditiveBlending, depthWrite: false }));
   aura.position.set(0, 1.35, -.25); aura.scale.set(broad ? 1.9 : 1.45, 2.2, 1); root.add(aura);
 
+  // Lift only the inward screen-space rim by a third, with a small dark-edge floor.
+  for (const material of [armor, dark, joint, plate]) {
+    material.onBeforeCompile = shader => {
+      shader.uniforms.emberRimColor = { value: new T.Color(broad ? '#ff8b4e' : '#4deaff').convertLinearToSRGB() };
+      shader.uniforms.emberRimSide = { value: broad ? -1 : 1 };
+      shader.fragmentShader = 'uniform vec3 emberRimColor;\nuniform float emberRimSide;\n' + shader.fragmentShader;
+      shader.fragmentShader = shader.fragmentShader.replace('#include <colorspace_fragment>', `
+        #include <colorspace_fragment>
+        float inwardRim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.0)
+          * smoothstep(0.0, 0.5, normal.x * emberRimSide);
+        gl_FragColor.rgb += (gl_FragColor.rgb + vec3(0.08)) * emberRimColor * inwardRim / 3.0;
+      `);
+    };
+  }
+
   function pose(f, frame, mode = 'fight') {
     const t = frame / 60, idle = Math.sin(t * 2.7 + (broad ? 1 : 0));
     root.position.set(f.x, f.y || 0, 0); root.scale.set(f.facing, 1, 1); root.rotation.z = 0;

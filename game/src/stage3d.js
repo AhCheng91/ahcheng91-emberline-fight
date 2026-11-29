@@ -121,6 +121,12 @@ export function createStage3D(canvas) {
   const emberPositions = new Float32Array(66 * 3);
   const emberGeo = new T.BufferGeometry(); emberGeo.setAttribute('position', new T.BufferAttribute(emberPositions, 3));
   const embers = new T.Points(emberGeo, new T.PointsMaterial({ color: '#ff9c52', size: .025, transparent: true, opacity: .65, depthWrite: false })); scene.add(embers);
+  // Dim the stage 10% after lighting and fog so neither can wash the reduction out.
+  const stageMaterials = new Set();
+  scene.traverse(o => { if (o.material?.color) stageMaterials.add(o.material); });
+  for (const material of stageMaterials) material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb *= 0.9;');
+  };
   batchStaticMeshes(scene);
 
   function update(match, mode = 'fight') {
