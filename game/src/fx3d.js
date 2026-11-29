@@ -62,6 +62,7 @@ export function createFx3D(stage, models) {
   function update(m, mode) {
     let sparkCount = 0, dustCount = 0, contactCount = 0, waveCount = 0, flash = 0;
     const guardImpacts = new Map();
+    const blockContacts = new Map();
     contacts.forEach(p => p.g.visible = false); waves.forEach(w => w.visible = false);
     cracks.visible = false;
     for (const event of m.history) {
@@ -73,6 +74,7 @@ export function createFx3D(stage, models) {
           && m.fighters[event.defender]?.state === 'hitstun' && m.fighters[event.defender]?.interruptedMove?.key === 'heavy';
         const contact = raisedGuard ? models[event.defender].guardContact() : new T.Vector3(event.x, event.y, .36);
         if (raisedGuard && age < 15) guardImpacts.set(event.owner, contact);
+        if (block && age < 15) blockContacts.set(event.defender, contact);
         if (age < 15 && contactCount < contacts.length) {
           const p = contacts[contactCount++]; p.g.visible = true; p.g.position.copy(contact);
           p.core.scale.setScalar(Math.max(.1, 1 - age / 14));
@@ -119,7 +121,8 @@ export function createFx3D(stage, models) {
     }
     m.fighters.forEach((f, i) => {
       const shield = shields[i], active = f.state === 'guard' || f.state === 'blockstun'; shield.visible = active;
-      shield.position.set(f.x, f.crouching ? .72 : 1.15, .4); shield.scale.set(f.facing, f.crouching ? .75 : 1, 1);
+      const guardPoint = blockContacts.get(i) ?? models[i].guardContact(), shieldRadius = .69 * .55;
+      shield.position.set(guardPoint.x - f.facing * shieldRadius, guardPoint.y, guardPoint.z); shield.scale.set(f.facing * .55, (f.crouching ? .75 : 1) * .55, 1);
       reachGuides[i].visible = mode === 'range'; reachGuides[i].position.set(f.x, .035 + i * .003, 0); reachGuides[i].rotation.y = f.facing < 0 ? Math.PI : 0;
       const landing = landings[i], fallAge = f.koFrame || 0;
       landing.visible = f.state === 'ko' && fallAge >= 8 && fallAge < 90;
