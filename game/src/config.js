@@ -1,61 +1,13 @@
-// Every tuning number and colour in one place. The playfield is a fixed 1280x720 logical area;
-// the renderer scales it to the window, so no rule below depends on the screen size.
-
-export const FIELD = { width: 1280, height: 720, groundY: 664 };
-
-/** The simulation's fixed step, in seconds: 60 updates a second whatever the display's rate. */
+// Shared units: metres, seconds, integer simulation frames. Rendering never changes rules.
 export const STEP = 1 / 60;
-
-export const PLAYER = {
-  width: 72,
-  height: 24,
-  speed: 560,
-  invulnerable: 1.5,
+export const STAGE = { name: 'FOUNDRY NINE', width: 10.4, floor: 0, edge: 5.2,
+  camera: { fov: 34, x: 0, y: 2.5, z: 8.4, targetY: 1.35 } };
+export const MATCH = { rounds: 3, wins: 2, timer: 60, hitstop: 7, intro: 100, intermission: 160 };
+export const FIGHTERS = {
+  volt: { name: 'VOLT', role: 'ARC DUELIST', health: 100, walk: 3.6, jumpApex: 1.05,
+    height: 2.35, radius: 0.34, palette: { main: '#39e8ff', dark: '#0b6f8a', core: '#dcffff' } },
+  kiln: { name: 'KILN', role: 'FURNACE BRUISER', health: 110, walk: 2.6, jumpApex: 1.25,
+    height: 2.18, radius: 0.46, palette: { main: '#ff7a2a', dark: '#7a1f0c', core: '#fff0bc' } },
 };
-
-export const LIVES = 3;
-
-export const BLOCK = {
-  minWidth: 40,
-  maxWidth: 110,
-  height: 36,
-  speed: 240,
-  speedPerLevel: 30,
-  speedJitter: 90,
-  interval: 0.55,
-  intervalScale: 0.88,
-  minInterval: 0.14,
-  dodgePoints: 1,
-};
-
-export const COIN = {
-  size: 24,
-  speed: 190,
-  speedPerLevel: 14,
-  interval: 1.4,
-  intervalJitter: 0.8,
-  points: 10,
-};
-
-/** Seconds of play per level, and the last level: speeds and spawn rates stop growing there. */
-export const LEVEL = { seconds: 12, max: 12 };
-
-/** How many falling things can exist at once; the pool is allocated once, at boot. */
-export const POOL_SIZE = 64;
-
-export const PALETTE = {
-  backdrop: '#11141b',
-  sky: '#1b1f2a',
-  ground: '#2a3040',
-  player: '#4fc3f7',
-  block: '#e5534b',
-  coin: '#f2c94c',
-  panel: '#252b38',
-  text: '#eef1f5',
-  muted: '#8b93a3',
-};
-
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-
-/** Where the best score is kept between visits (this browser only). */
-export const BEST_KEY = 'block-dodger.best';
+export const HUD = { width: 1280, height: 720, margin: 48, barY: 62, barW: 480, barH: 24,
+  font: '"Arial", "Helvetica Neue", sans-serif', white: '#eff8fa', muted: '#81929f', cyan: '#39e8ff', orange: '#ff7a2a' };
