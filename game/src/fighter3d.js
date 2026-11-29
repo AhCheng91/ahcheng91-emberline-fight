@@ -128,12 +128,12 @@ export function createFighter3D(kind, scene, glowMap) {
       part(fore, 'sphere', joint, 0, -.62, .02, .13, .12, .13);
       part(fore, 'box', plate, .02, -.64, .12, .16, .12, .08);
       const bladeShape = new T.Shape();
-      bladeShape.moveTo(-.018, 0); bladeShape.lineTo(.018, 0); bladeShape.lineTo(.015, -.58);
-      bladeShape.lineTo(.008, -1.38); bladeShape.lineTo(0, -2.2); bladeShape.lineTo(-.006, -1.5);
-      bladeShape.lineTo(-.015, -.58); bladeShape.closePath();
+      bladeShape.moveTo(-.018, 0); bladeShape.lineTo(.018, 0); bladeShape.lineTo(.015, -.22);
+      bladeShape.lineTo(.008, -.45); bladeShape.lineTo(0, -.68); bladeShape.lineTo(-.006, -.5);
+      bladeShape.lineTo(-.015, -.22); bladeShape.closePath();
       blade = new T.Mesh(new T.ExtrudeGeometry(bladeShape, { depth: .018, bevelEnabled: true, bevelSegments: 1, bevelSize: .003, bevelThickness: .003 }), energy);
       blade.position.set(.02, -.67, .2); fore.add(blade);
-      const coreShape = new T.Shape(); coreShape.moveTo(-.004, -.02); coreShape.lineTo(.004, -.02); coreShape.lineTo(.003, -1.95); coreShape.lineTo(0, -2.18); coreShape.lineTo(-.003, -1.95); coreShape.closePath();
+      const coreShape = new T.Shape(); coreShape.moveTo(-.004, -.02); coreShape.lineTo(.004, -.02); coreShape.lineTo(.003, -.59); coreShape.lineTo(0, -.66); coreShape.lineTo(-.003, -.59); coreShape.closePath();
       const bladeCore = new T.Mesh(new T.ExtrudeGeometry(coreShape, { depth: .006, bevelEnabled: false }), new T.MeshBasicMaterial({ color: '#f4ffff', toneMapped: false, fog: false }));
       bladeCore.position.set(.02, -.67, .223); fore.add(bladeCore);
     }
@@ -175,7 +175,7 @@ export function createFighter3D(kind, scene, glowMap) {
       torso.rotation.z = -.15 * punch;
       arms[1].arm.rotation.z = .3 + punch * 1.12; arms[1].fore.rotation.z = .42 - punch * .3;
       if (move.key === 'heavy' && !broad) {
-        arms[1].arm.rotation.z = active ? 1.34 - recovery * 1.0 : -.45 * startup;
+        arms[1].arm.rotation.z = active ? 1.71 - recovery * .5 : -.45 * startup;
         arms[1].fore.rotation.z = active ? .08 : .28; body.position.y += active ? .06 : -.06 * startup;
         torso.rotation.z = active ? -.14 : .1;
         if (active) body.rotation.z = -.14 * (1 - recovery);
