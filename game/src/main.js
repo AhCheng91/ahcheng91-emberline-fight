@@ -5,6 +5,8 @@ import { createInput, neutralInput } from './input.js';
 import { createStage3D } from './stage3d.js';
 import { createFighter3D } from './fighter3d.js';
 import { createHud } from './hud.js';
+import { createFx3D } from './fx3d.js';
+import { createAudio } from './audio.js';
 
 const params = new URLSearchParams(location.search);
 const errors = [];
@@ -14,7 +16,8 @@ const match = new Match(Number(params.get('seed') || 7));
 const stage = createStage3D(document.querySelector('#world'));
 const models = ['volt', 'kiln'].map(kind => createFighter3D(kind, stage.scene, stage.glowMap));
 const hud = createHud(document.querySelector('#hud'));
-const input = createInput();
+const fx = createFx3D(stage), audio = createAudio();
+const input = createInput(() => audio.unlock());
 const status = document.querySelector('#status');
 let screen = 'title', training = false, renderedFrames = 0, frameMs = 0, accumulator = 0, last = performance.now();
 
@@ -22,6 +25,7 @@ function startFight() { match.reset(); screen = 'fight'; input.clear(); status.t
 function menuActions() {
   const keys = input.takeMenu();
   if (keys.has('Enter')) {
+    audio.play('menu');
     if (screen === 'title') { screen = 'select'; match.reset(); status.textContent = 'VOLT, arc duelist. KILN, furnace bruiser. Enter to fight.'; }
     else if (screen === 'select') startFight();
     else if (screen === 'paused') screen = 'fight';
@@ -34,6 +38,7 @@ function fixedStep() {
   if (screen === 'paused') return;
   const events = match.step(screen === 'fight' || screen === 'ko' ? input.sample() : [neutralInput(), neutralInput()]);
   for (const event of events) {
+    if (screen === 'fight' || screen === 'ko') audio.play(event);
     if (event.type === 'hit') status.textContent = `${match.fighters[event.owner].spec.name}, ${event.move.name}, ${event.damage} damage.`;
     if (event.type === 'ko' && match.phase === 'matchOver') { screen = 'ko'; status.textContent = `${match.fighters[match.winner]?.spec.name || 'Draw'} wins. R to rematch.`; }
   }
@@ -42,7 +47,8 @@ function render() {
   const begin = performance.now();
   stage.update(match, training ? 'range' : screen);
   models.forEach((model, i) => model.pose(match.fighters[i], match.frame, screen === 'select' || screen === 'title' ? 'select' : screen));
-  stage.draw(); hud.draw(match, screen, stage, { mode: training ? 'range' : screen });
+  const flash = fx.update(match, training ? 'range' : screen);
+  stage.draw(); hud.draw(match, screen, stage, { mode: training ? 'range' : screen, flash });
   frameMs = performance.now() - begin; renderedFrames++;
 }
 function frame(now) {

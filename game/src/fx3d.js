@@ -1,0 +1,124 @@
+// Event-driven contact sparks, blade ribbons, shield arcs, travelling shockwaves and floor reach guides.
+import * as T from 'three';
+import { FIGHTERS } from './config.js';
+
+export function createFx3D(stage) {
+  const { scene, glowMap } = stage;
+  const dummy = new T.Object3D(), color = new T.Color();
+  const streaks = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), 200);
+  const dust = new T.InstancedMesh(new T.SphereGeometry(1, 7, 5), new T.MeshBasicMaterial({ color: '#9b9381', transparent: true, opacity: .17, depthWrite: false }), 100);
+  streaks.instanceMatrix.setUsage(T.DynamicDrawUsage); dust.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  scene.add(streaks, dust); streaks.frustumCulled = false; dust.frustumCulled = false;
+  function ring(radius, width, material) { return new T.Mesh(new T.TorusGeometry(radius, width, 5, 48), material); }
+  const contacts = Array.from({ length: 5 }, () => {
+    const g = new T.Group(); scene.add(g);
+    const core = new T.Mesh(new T.SphereGeometry(.085, 8, 6), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }));
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: '#ff8b31', blending: T.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false })); halo.scale.set(1.25, 1.25, 1);
+    const circle = ring(.21, .018, new T.MeshBasicMaterial({ color: '#ff9c40', transparent: true, opacity: .8, toneMapped: false }));
+    g.add(halo, circle, core); g.visible = false; return { g, core, halo, circle };
+  });
+  const shields = [0, 1].map(i => {
+    const group = new T.Group(); scene.add(group);
+    const edge = new T.Mesh(new T.TorusGeometry(.69, .018, 5, 40, Math.PI), new T.MeshBasicMaterial({ color: i ? '#ffd19c' : '#8cf4ff', transparent: true, opacity: .8, toneMapped: false }));
+    edge.rotation.z = -Math.PI / 2;
+    const field = new T.Mesh(new T.CircleGeometry(.69, 32, -Math.PI / 2, Math.PI), new T.MeshBasicMaterial({ color: i ? '#ff9a47' : '#39e8ff', side: T.DoubleSide, transparent: true, opacity: .12, depthWrite: false }));
+    group.add(edge, field); return group;
+  });
+  const trails = [0, 1].map(i => {
+    const geometry = new T.BufferGeometry(), positions = new Float32Array(34 * 2 * 3), indices = [];
+    for (let j = 0; j < 33; j++) indices.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 1, j * 2 + 3, j * 2 + 2);
+    geometry.setAttribute('position', new T.BufferAttribute(positions, 3)); geometry.setIndex(indices);
+    const mesh = new T.Mesh(geometry, new T.MeshBasicMaterial({ color: i ? '#ff9b3a' : '#62f4ff', side: T.DoubleSide, transparent: true, opacity: .32, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    mesh.frustumCulled = false; scene.add(mesh); return { mesh, geometry, positions };
+  });
+  const waves = Array.from({ length: 6 }, () => {
+    const m = ring(.5, .025, new T.MeshBasicMaterial({ color: '#ff9b4b', transparent: true, opacity: .7, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2; scene.add(m); return m;
+  });
+  const reachGuides = [3.4, 2.1].map((reach, i) => {
+    const group = new T.Group(), color = i ? '#ff7a2a' : '#39e8ff'; scene.add(group);
+    const fan = new T.Mesh(new T.RingGeometry(.14, reach, 48, 1, -.38, .76), new T.MeshBasicMaterial({ color, side: T.DoubleSide, transparent: true, opacity: .09, depthWrite: false }));
+    fan.rotation.x = -Math.PI / 2;
+    const arc = new T.Mesh(new T.RingGeometry(reach - .035, reach, 48, 1, -.38, .76), new T.MeshBasicMaterial({ color, side: T.DoubleSide, transparent: true, opacity: .85, depthWrite: false, toneMapped: false })); arc.rotation.x = -Math.PI / 2;
+    group.add(fan, arc); return group;
+  });
+  function random(seed) {
+    let s = (seed * 4294967296) >>> 0;
+    return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function update(m, mode) {
+    let sparkCount = 0, dustCount = 0, contactCount = 0, waveCount = 0, flash = 0;
+    contacts.forEach(p => p.g.visible = false); waves.forEach(w => w.visible = false);
+    for (const event of m.history) {
+      const age = m.frame - event.frame;
+      if (age < 0 || age > 38 || !['hit', 'block', 'super', 'shockwave'].includes(event.type)) continue;
+      const rand = random(event.seed), hit = event.type === 'hit', block = event.type === 'block';
+      if (hit || block) {
+        if (age < 15 && contactCount < contacts.length) {
+          const p = contacts[contactCount++]; p.g.visible = true; p.g.position.set(event.x, event.y, .36);
+          p.core.scale.setScalar(Math.max(.1, 1 - age / 14));
+          p.circle.scale.setScalar(.9 + age * .06); p.circle.material.opacity = .85 * (1 - age / 15);
+          p.circle.material.color.set(block ? '#89eaff' : '#ff9a40');
+          p.halo.material.color.set(block ? '#39cfff' : '#ff7026'); p.halo.material.opacity = .85 * (1 - age / 15);
+          flash = Math.max(flash, Math.max(0, .1 - age * .018));
+        }
+        for (let i = 0; i < (block ? 18 : 38) && sparkCount < 200; i++) {
+          const angle = rand() * Math.PI * 2, speed = 1.4 + rand() * 4.2;
+          const length = .07 + rand() * .24, radius = .04 + age / 60 * speed;
+          if (age > 22) continue;
+          dummy.position.set(event.x + Math.cos(angle) * radius, event.y + Math.sin(angle) * radius - age * age * .00019, .42 + (rand() - .5) * .45);
+          dummy.rotation.set(0, 0, angle); dummy.scale.set(length * (1 - age / 25), .009 + rand() * .009, .008); dummy.updateMatrix();
+          streaks.setMatrixAt(sparkCount, dummy.matrix); color.set(i % 3 ? (block ? '#a6faff' : '#ffab4e') : '#ffffff'); streaks.setColorAt(sparkCount++, color);
+        }
+        if (hit) for (let i = 0; i < 9 && dustCount < 100; i++) {
+          const dx = (rand() - .5) * 2, radius = .04 + age * .004;
+          dummy.position.set(event.x + dx * age / 24, .05 + Math.sin(age / 38 * Math.PI) * .22 * rand(), (rand() - .5) * .65);
+          dummy.rotation.set(0, 0, 0); dummy.scale.set(radius * 2, radius, radius); dummy.updateMatrix(); dust.setMatrixAt(dustCount++, dummy.matrix);
+        }
+      }
+      if ((event.type === 'shockwave' || (hit && event.move?.key === 'super')) && waveCount < waves.length) {
+        const w = waves[waveCount++]; w.visible = true; w.position.set(event.x, .04, 0); w.scale.setScalar(1 + age * .11); w.material.opacity = .5 * (1 - age / 38);
+        for (let i = 0; i < 25 && dustCount < 100; i++) {
+          const dx = (rand() - .5) * 2.4, size = .05 + age * .005;
+          dummy.position.set(event.x + dx, Math.sin(age / 38 * Math.PI) * rand() * .8, (rand() - .5) * .4);
+          dummy.scale.set(size * 1.5, size * 1.4, size); dummy.updateMatrix(); dust.setMatrixAt(dustCount++, dummy.matrix);
+        }
+      }
+      if (event.type === 'super') flash = Math.max(flash, Math.max(0, .18 - age * .016));
+    }
+    m.fighters.forEach((f, i) => {
+      const shield = shields[i], active = f.state === 'guard' || f.state === 'blockstun'; shield.visible = active;
+      shield.position.set(f.x, f.crouching ? .72 : 1.15, .4); shield.scale.set(f.facing, f.crouching ? .75 : 1, 1);
+      reachGuides[i].visible = mode === 'range'; reachGuides[i].position.set(f.x, .035 + i * .003, 0); reachGuides[i].rotation.y = f.facing < 0 ? Math.PI : 0;
+      const trail = trails[i], move = f.move;
+      const swinging = f.state === 'attack' && move && f.moveFrame >= move.startup - 1 && f.moveFrame < move.startup + move.active + 7;
+      trail.mesh.visible = Boolean(swinging && (i === 0 || move.key !== 'light'));
+      if (trail.mesh.visible) {
+        const age = Math.max(0, f.moveFrame - move.startup), heavy = move.key === 'heavy';
+        const end = heavy ? .4 + age * .05 : .2, span = heavy ? 1.45 : .8;
+        for (let j = 0; j < 34; j++) {
+          const u = j / 33, angle = end - span * u;
+          for (let side = 0; side < 2; side++) {
+            const r = (i ? 1.35 : 2.25) - side * .18 * Math.sin(u * Math.PI), p = (j * 2 + side) * 3;
+            trail.positions[p] = f.x + f.facing * (.2 + Math.cos(angle) * r);
+            trail.positions[p + 1] = f.y + 1.05 + Math.sin(angle) * r;
+            trail.positions[p + 2] = -.1;
+          }
+        }
+        trail.mesh.material.opacity = Math.max(.08, .52 - age * .022); trail.geometry.attributes.position.needsUpdate = true;
+      }
+      if ((f.state === 'walk' || f.state === 'attack') && f.y === 0 && dustCount < 100) {
+        for (let j = 0; j < 3; j++) {
+          dummy.position.set(f.x - f.facing * (.12 + j * .1), .025 + j * .025, .18); dummy.scale.set(.1, .035, .08); dummy.updateMatrix(); dust.setMatrixAt(dustCount++, dummy.matrix);
+        }
+      }
+    });
+    for (const projectile of m.projectiles) if (waveCount < waves.length) {
+      const w = waves[waveCount++]; w.visible = true; w.position.set(projectile.x, .09, 0); w.scale.set(.7, .7, .2); w.material.opacity = .9;
+    }
+    streaks.count = sparkCount; streaks.instanceMatrix.needsUpdate = true; if (streaks.instanceColor) streaks.instanceColor.needsUpdate = true;
+    dust.count = dustCount; dust.instanceMatrix.needsUpdate = true;
+    return flash;
+  }
+  return { update };
+}

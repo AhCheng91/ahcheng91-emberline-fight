@@ -118,7 +118,7 @@ export function createFighter3D(kind, scene, glowMap) {
       torso.rotation.z = -.18 * punch;
       arms[1].arm.rotation.z = .35 + punch * 1.22; arms[1].fore.rotation.z = .45 - punch * .38;
       if (move.key === 'heavy' && !broad) {
-        arms[1].arm.rotation.z = active ? 2.0 - recovery * 1.5 : -.55 * startup;
+        arms[1].arm.rotation.z = active ? 1.5 - recovery * 1.1 : -.55 * startup;
         arms[1].fore.rotation.z = active ? .12 : .3; body.position.y += active ? .08 : -.08 * startup;
         torso.rotation.z = active ? -.17 : .12;
       }
