@@ -19,6 +19,12 @@ export function createStage3D(canvas) {
   const fill = new T.HemisphereLight('#c7e0ef', '#38404a', 2.25);
   const frontFill = new T.DirectionalLight('#b7d4e7', 1.15); frontFill.position.set(0, 3.5, 5);
   scene.add(warm, rim, fill, frontFill);
+  const lineupRims = ['#72efff', '#ffad65'].map((color, i) => {
+    const light = new T.SpotLight(color, 16, 7, .62, .85, 2);
+    light.position.set(i ? -.2 : .2, 2.7, 1.5);
+    light.target.position.set(i ? 1.65 : -1.65, 1.35, 0);
+    light.visible = false; scene.add(light, light.target); return light;
+  });
   const metal = new T.MeshStandardMaterial({ color: '#364650', metalness: 0.6, roughness: 0.42 });
   const dark = new T.MeshStandardMaterial({ color: '#17232c', metalness: 0.65, roughness: 0.56 });
   const wallMat = new T.MeshStandardMaterial({ color: '#394650', metalness: 0.28, roughness: 0.85 });
@@ -129,6 +135,7 @@ export function createStage3D(canvas) {
     const distance = fighters ? Math.abs(fighters[0].x - fighters[1].x) : 3.4;
     const impact = Math.max(0, 1 - (frame - (match.lastImpactFrame ?? -100)) / 20);
     const menu = mode === 'select' || mode === 'title', guide = mode === 'range';
+    lineupRims.forEach(light => light.visible = mode === 'select');
     const closeup = mode === 'cover' || mode === 'clash';
     const cover = mode === 'cover';
     const result = mode === 'ko' || match.phase === 'matchOver' || match.phase === 'roundOver';

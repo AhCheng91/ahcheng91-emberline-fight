@@ -256,6 +256,22 @@ export function createFighter3D(kind, scene, glowMap) {
       arms[1].arm.rotation.z = broad ? .55 : f.victory ? 1.95 : .72; arms[1].fore.rotation.z = broad ? .95 : f.victory ? -.28 : .34;
       arms[0].arm.rotation.z = broad ? -.26 : -.38; arms[0].fore.rotation.z = broad ? -.58 : -.72;
     }
+    if (mode === 'select') {
+      // Hero silhouettes stay inside the open space above the two unchanged name/stat blocks.
+      body.rotation.set(0, broad ? -.08 : -.12, -.02); torso.rotation.z = -.035;
+      head.rotation.set(0, .05, .015);
+      if (broad) {
+        arms[1].arm.rotation.z = -.2; arms[1].fore.rotation.z = 2.65;
+        arms[0].arm.rotation.z = -.1; arms[0].fore.rotation.z = -2.3;
+        legs[0].leg.rotation.z = -.29; legs[1].leg.rotation.z = .34;
+      } else {
+        body.position.y = -.06;
+        legs[0].leg.rotation.z = -.48; legs[0].knee.rotation.z = .24;
+        legs[1].leg.rotation.z = .58; legs[1].knee.rotation.z = -.24;
+        arms[1].arm.rotation.z = .2; arms[1].fore.rotation.z = .35;
+        arms[0].arm.rotation.z = -.35; arms[0].fore.rotation.z = -1.5;
+      }
+    }
     if (mode === 'ko') {
       if (f.victory && !broad) {
         // Settle on both feet, face the viewer, and rest the blade beside the winning silhouette.

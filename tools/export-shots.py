@@ -9,9 +9,9 @@ for index, name in enumerate(('cover', 'select', 'range', 'ko'), 1):
     source = SHOTS / f'{name}.png'
     image = Image.open(source).convert('RGB')
     assert image.size == (1280, 720), (name, image.size)
-    assert source.stat().st_size >= 60_000, (name, 'incomplete PNG capture')
+    assert source.stat().st_size >= 60 * 1024, (name, 'incomplete PNG capture')
     target = ROOT / 'screenshots' / f'{index:02d}-{name}.jpg'
-    image.save(target, quality=88, optimize=True)
+    image.save(target, quality=88, subsampling=0, optimize=True, progressive=True)
     assert target.stat().st_size < 256 * 1024, (name, 'JPEG over dossier cap')
     bands = [image.crop((0, a, 1280, b)).convert('L') for a, b in ((0, 120), (120, 580), (580, 720))]
     brightness = '/'.join(f'{ImageStat.Stat(band).mean[0]:.1f}' for band in bands)
