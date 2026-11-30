@@ -1,27 +1,28 @@
-// FOUNDRY NINE: quiet industrial architecture, three lights, floor and a deterministic camera rig.
+// FOUNDRY NINE: industrial architecture, cross lighting, floor and a deterministic camera rig.
 import * as T from 'three';
 import { STAGE } from './config.js';
+import { createForge3D } from './forge3d.js';
 
 export function createStage3D(canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   // The 3D layer is intentionally economical; the overlaid interface remains full resolution.
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1));
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.25;
+  renderer.toneMappingExposure = 1.55;
   const scene = new T.Scene();
-  scene.background = new T.Color('#080f1a');
-  scene.fog = new T.FogExp2('#0a1821', 0.052);
+  scene.background = new T.Color('#18252e');
+  scene.fog = new T.FogExp2('#263640', 0.034);
   const camera = new T.PerspectiveCamera(STAGE.camera.fov, 16 / 9, 0.1, 80);
   // Opposing edge lights keep the fighters separate: warm on KILN's screen-left, cyan on VOLT's screen-right.
-  const warm = new T.DirectionalLight('#ff8b4e', 2.9); warm.position.set(-5, 6, 3);
-  const rim = new T.DirectionalLight('#4deaff', 3.2); rim.position.set(5, 4, 2);
-  const fill = new T.HemisphereLight('#a9c4cb', '#111b24', 1.85);
-  const frontFill = new T.DirectionalLight('#d8edf0', .85); frontFill.position.set(0, 3.5, 5);
+  const warm = new T.DirectionalLight('#ff9854', 3.8); warm.position.set(-5, 4, 2);
+  const rim = new T.DirectionalLight('#67eaff', 4.1); rim.position.set(5, 3.5, 1);
+  const fill = new T.HemisphereLight('#c7e0ef', '#38404a', 2.25);
+  const frontFill = new T.DirectionalLight('#b7d4e7', 1.15); frontFill.position.set(0, 3.5, 5);
   scene.add(warm, rim, fill, frontFill);
-  const metal = new T.MeshStandardMaterial({ color: '#162630', metalness: 0.7, roughness: 0.42 });
-  const dark = new T.MeshStandardMaterial({ color: '#091218', metalness: 0.8, roughness: 0.56 });
-  const wallMat = new T.MeshStandardMaterial({ color: '#16212c', metalness: 0.35, roughness: 0.85 });
-  const trim = new T.MeshStandardMaterial({ color: '#27373d', metalness: 0.65, roughness: 0.45 });
+  const metal = new T.MeshStandardMaterial({ color: '#364650', metalness: 0.6, roughness: 0.42 });
+  const dark = new T.MeshStandardMaterial({ color: '#17232c', metalness: 0.65, roughness: 0.56 });
+  const wallMat = new T.MeshStandardMaterial({ color: '#394650', metalness: 0.28, roughness: 0.85 });
+  const trim = new T.MeshStandardMaterial({ color: '#64747a', metalness: 0.58, roughness: 0.38 });
   const hot = new T.MeshBasicMaterial({ color: '#9b571f', toneMapped: false });
   const mesh = (geometry, material, x, y, z, parent = scene) => {
     const m = new T.Mesh(geometry, material); m.position.set(x, y, z); parent.add(m); return m;
@@ -33,13 +34,13 @@ export function createStage3D(canvas) {
     const tex = new T.CanvasTexture(el); tex.colorSpace = T.SRGBColorSpace; return tex;
   }
   const floorMap = texture(1024, (c, n) => {
-    c.fillStyle = '#091219'; c.fillRect(0, 0, n, n);
+    c.fillStyle = '#29343c'; c.fillRect(0, 0, n, n);
     for (let i = 0; i < 2400; i++) {
       const x = (i * 317 % n), y = (i * 173 % n);
-      c.strokeStyle = i % 4 ? '#101d25' : '#223039'; c.lineWidth = 0.5;
+      c.strokeStyle = i % 4 ? '#34424b' : '#526068'; c.lineWidth = 0.5;
       c.beginPath(); c.moveTo(x, y); c.lineTo(x + 4 + i % 37, y + 1); c.stroke();
     }
-    c.strokeStyle = '#26333a'; c.lineWidth = 2;
+    c.strokeStyle = '#69777c'; c.lineWidth = 2;
     for (let i = 0; i <= 8; i++) {
       c.beginPath(); c.moveTo(i * 128, 0); c.lineTo(i * 128, n); c.stroke();
       c.beginPath(); c.moveTo(0, i * 128); c.lineTo(n, i * 128); c.stroke();
@@ -68,8 +69,8 @@ export function createStage3D(canvas) {
     const p = mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map: glowMap, color, transparent: true, opacity, depthWrite: false, blending: T.AdditiveBlending }), x, 0.012, z);
     p.rotation.x = -Math.PI / 2; return p;
   }
-  floorPool(-4.5, -1.9, '#00b9cf', 5.5, .18);
-  floorPool(4.5, -1.9, '#ff5a18', 5.5, .32);
+  floorPool(-4.5, -1.9, '#00b9cf', 5.5, .3);
+  floorPool(4.5, -1.9, '#ff5a18', 5.5, .42);
 
   // Repeated actual arch-shaped openings, each with a heavy cast-metal rib.
   box(26, 0.8, .7, wallMat, 0, .35, -3.8);
@@ -85,7 +86,7 @@ export function createStage3D(canvas) {
     box(.14, 4.4, .4, metal, x + 1.35, 2.2, -3.35);
     box(1.3, .025, .1, metal, x, 1.55, -3.65);
     box(.035, 2.6, .12, trim, x, 2.0, -3.7);
-    mesh(new T.PlaneGeometry(1.8, 3.3), new T.MeshBasicMaterial({ color: x % 3 ? '#0d202a' : '#14252e' }), x, 2, -4.05);
+    mesh(new T.PlaneGeometry(1.8, 3.3), new T.MeshBasicMaterial({ color: x % 3 ? '#263b47' : '#304550' }), x, 2, -4.05);
     // distant city light slivers through the openings
     box(.035, .2 + (Math.abs(x) % .4), .02, new T.MeshBasicMaterial({ color: '#25454e' }), x - .4, 1.9, -4);
   }
@@ -118,15 +119,7 @@ export function createStage3D(canvas) {
     }
   }
   scene.add(links);
-  const emberPositions = new Float32Array(66 * 3);
-  const emberGeo = new T.BufferGeometry(); emberGeo.setAttribute('position', new T.BufferAttribute(emberPositions, 3));
-  const embers = new T.Points(emberGeo, new T.PointsMaterial({ color: '#ff9c52', size: .025, transparent: true, opacity: .65, depthWrite: false })); scene.add(embers);
-  // Dim the stage 10% after lighting and fog so neither can wash the reduction out.
-  const stageMaterials = new Set();
-  scene.traverse(o => { if (o.material?.color) stageMaterials.add(o.material); });
-  for (const material of stageMaterials) material.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb *= 0.9;');
-  };
+  const forge = createForge3D(scene, glowMap);
   batchStaticMeshes(scene);
 
   function update(match, mode = 'fight') {
@@ -149,12 +142,7 @@ export function createStage3D(canvas) {
     camera.position.set(cameraX + Math.sin(frame * 2.4) * shake, (menu || guide ? 2.5 : STAGE.camera.y - (closeup ? .22 : 0)) + Math.cos(frame * 2.7) * shake, z);
     camera.lookAt(cameraX, targetY + Math.sin(t * .32) * .015, 0);
     camera.updateMatrixWorld();
-    for (let i = 0; i < 66; i++) {
-      emberPositions[i * 3] = ((i * 71 % 137) / 137 - .5) * 16 + Math.sin(t * .4 + i) * .15;
-      emberPositions[i * 3 + 1] = (i * .173 + t * (.09 + i % 3 * .025)) % 5;
-      emberPositions[i * 3 + 2] = -3 + (i * 19 % 31) / 31 * 5;
-    }
-    emberGeo.attributes.position.needsUpdate = true;
+    forge.update(t);
   }
   function resize() {
     const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false);
