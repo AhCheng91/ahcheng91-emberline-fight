@@ -181,7 +181,7 @@ export function createFighter3D(kind, scene, glowMap) {
     root.position.set(f.x, f.y || 0, 0); root.scale.set(f.facing, 1, 1); root.rotation.z = 0;
     if (blade) for (const weapon of [blade, bladeCore]) { weapon.rotation.set(0, 0, 0); weapon.scale.set(1, 1, 1); }
     body.position.y = idle * .014; body.rotation.set(0, broad ? -.1 : -.13, -.018);
-    torso.rotation.z = -.035; head.rotation.z = .025; head.position.y = broad ? 1.91 : 1.98;
+    torso.rotation.z = -.035; head.rotation.set(0, 0, .025); head.position.y = broad ? 1.91 : 1.98;
     const walking = f.state === 'walk' ? Math.sin(frame * .18) : 0;
     legs[0].leg.rotation.z = broad ? -.18 + walking * .18 : -.24 + walking * .26;
     legs[1].leg.rotation.z = broad ? .2 - walking * .18 : .29 - walking * .26;
@@ -240,6 +240,26 @@ export function createFighter3D(kind, scene, glowMap) {
       torso.rotation.z = -.08;
       arms[1].arm.rotation.z = broad ? .55 : f.victory ? 1.95 : .72; arms[1].fore.rotation.z = broad ? .95 : f.victory ? -.28 : .34;
       arms[0].arm.rotation.z = broad ? -.26 : -.38; arms[0].fore.rotation.z = broad ? -.58 : -.72;
+    }
+    if (mode === 'ko') {
+      if (f.victory && !broad) {
+        // Settle on both feet, face the viewer, and rest the blade beside the winning silhouette.
+        body.position.y = -.02; body.rotation.set(0, -.06, 0); torso.rotation.z = .025;
+        head.rotation.set(0, .06, -.015);
+        legs[0].leg.rotation.z = -.12; legs[0].knee.rotation.z = .1;
+        legs[1].leg.rotation.z = .28; legs[1].knee.rotation.z = -.08;
+        arms[1].arm.rotation.z = .42; arms[1].fore.rotation.z = -.22;
+        arms[0].arm.rotation.z = -.65; arms[0].fore.rotation.z = 1.65;
+      } else if (broad && f.state === 'ko') {
+        // A collapsed, folded kneel: one supporting fist on the floor, the other arm tucked in.
+        root.rotation.z = 0; root.position.set(f.x + .1, 0, 0);
+        body.position.y = -.3; body.rotation.set(0, -.1, .72); torso.rotation.z = .16;
+        head.position.y = 1.84; head.rotation.z = .48;
+        legs[0].leg.rotation.z = -2.17; legs[0].knee.rotation.z = 2.93;
+        legs[1].leg.rotation.z = -.36; legs[1].knee.rotation.z = -2.1;
+        arms[1].arm.rotation.z = -1.08; arms[1].fore.rotation.z = .68;
+        arms[0].arm.rotation.z = 1.5; arms[0].fore.rotation.z = -1;
+      }
     }
     if (mode === 'cover') {
       if (broad) {

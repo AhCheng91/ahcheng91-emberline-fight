@@ -140,7 +140,7 @@ export function createFx3D(stage, models) {
       }
       const trail = trails[i], move = f.move;
       const trailStart = move ? move.startup + Math.max(0, move.active - 4) : 0;
-      const swinging = f.state === 'attack' && move && f.moveFrame >= trailStart && f.moveFrame < move.startup + move.active + 3;
+      const swinging = !f.victory && f.state === 'attack' && move && f.moveFrame >= trailStart && f.moveFrame < move.startup + move.active + 3;
       // The cover's actual blade ends at the spark: no trailing edge continues over a shoulder.
       trail.core.visible = Boolean(swinging && (i === 0 || move.key !== 'light') && mode !== 'cover');
       trail.mesh.visible = trail.core.visible;
