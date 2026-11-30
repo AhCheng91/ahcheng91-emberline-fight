@@ -87,7 +87,10 @@ export function createForge3D(scene, glowMap) {
     const puff = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: '#8a8c90', transparent: true, opacity: .12, depthWrite: false }));
     scene.add(puff); smoke.push({ puff, plume, i });
   }
-  function update(t) {
+  function update(t, mode) {
+    const floorGain = mode === 'range' ? 2 / 3 : 1;
+    reflected.material.opacity = .4 * floorGain;
+    pool.material.opacity = .35 * floorGain;
     for (const { positions, geometry, batch } of embers) {
       for (let j = 0; j < 66; j++) {
         const i = j + batch * 66;

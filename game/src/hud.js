@@ -107,7 +107,10 @@ export function createHud(canvas) {
       const f = m.fighters[i], far = i ? 2.1 : 3.4;
       const a = stage.project(f.x, .02, i ? -.1 : .9), b = stage.project(f.x + f.facing * far, .02, i ? -.1 : .9);
       line(a.x, a.y, b.x, b.y, colors[i], 2); line(a.x, a.y - 6, a.x, a.y + 6, colors[i], 2); line(b.x, b.y - 6, b.x, b.y + 6, colors[i], 2);
-      text(`${far.toFixed(1)}m`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 16, 16, colors[i], 'center', 800, 1);
+      const labelX = (a.x + b.x) / 2, labelY = (a.y + b.y) / 2 - 16;
+      c.fillStyle = '#06131df2'; c.fillRect(labelX - 39, labelY - 21, 78, 29);
+      line(labelX - 39, labelY - 21, labelX + 39, labelY - 21, colors[i], 1);
+      text(`${far.toFixed(1)}m`, labelX, labelY, 16, colors[i], 'center', 800, 1);
     }
     ['RAZOR CUT  8F · 3.0m', 'ANVIL DROP  18F · 2.1m'].forEach((label, i) => {
       const x = i ? 902 : 54;

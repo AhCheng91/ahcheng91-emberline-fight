@@ -16,8 +16,8 @@ export function createFighterDetails({ broad, torso, head, arms, legs, blade, gl
     }
     for (const { arm, fore } of arms) {
       trace(arm, [[-.25, .01, .2], [-.08, -.05, .3], [.02, -.12, .31], [.19, -.16, .24]], .013);
-      trace(fore, [[-.12, -.08, .25], [-.03, -.18, .285], [-.1, -.28, .29], [.09, -.37, .26]], .011);
-      trace(fore, [[-.02, -.18, .285], [.12, -.22, .27], [.15, -.29, .25]], .008);
+      // A single hot lip on dull metal, leaving the narrow knuckle slots as the hand's bright read.
+      trace(fore, [[-.145, -.09, .22], [-.155, -.21, .245], [-.12, -.37, .23]], .007);
     }
   } else {
     trace(torso, [[-.17, .69, .36], [-.2, .52, .39], [-.19, .29, .39], [.11, .22, .39]], .009);
@@ -38,7 +38,8 @@ export function createFighterDetails({ broad, torso, head, arms, legs, blade, gl
       const a = row * 7 + col; indices.push(a, a + 1, a + 7, a + 1, a + 8, a + 7);
     }
     cape.setIndex(indices);
-    const cloth = new T.Mesh(cape, new T.MeshBasicMaterial({ color: '#29cde8', side: T.DoubleSide, transparent: true, opacity: .3, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    // Solid woven cloth, anchored across both shoulder blades, never an additive energy sheet.
+    const cloth = new T.Mesh(cape, new T.MeshStandardMaterial({ color: '#246779', emissive: '#073b4b', emissiveIntensity: .24, roughness: .95, metalness: 0, side: T.DoubleSide }));
     cloth.frustumCulled = false; torso.add(cloth);
   }
   const filaments = blade ? [-1, 1].map(side => {
@@ -52,16 +53,17 @@ export function createFighterDetails({ broad, torso, head, arms, legs, blade, gl
     const material = new T.SpriteMaterial({ map: glowMap, color: '#ff9c41', transparent: true, opacity: .055, blending: T.AdditiveBlending, depthWrite: false });
     const sprite = new T.Sprite(material); sprite.scale.set(.8, .3, 1); torso.add(sprite); heat.push(sprite);
   }
-  function update(t) {
+  function update(t, mode) {
     if (cape) {
       for (let row = 0; row < 6; row++) for (let col = 0; col < 7; col++) {
         const u = row / 5, at = (row * 7 + col) * 3;
-        const taper = 1 - u * .35, tear = row === 5 ? (col % 2 ? -.1 : .1) : 0;
-        capePositions[at] = (col / 6 - .5) * .76 * taper - u * 1.05;
-        capePositions[at + 1] = .69 - u * .8 + Math.sin(t * 2.8 + col * .8 + u * 4) * .05 * u + tear;
-        capePositions[at + 2] = -.27 - u * .13 + Math.sin(col + t * 2 + u * 5) * .075 * u;
+        const tucked = mode === 'cover', taper = row === 0 ? 1 : .38 - u * .15;
+        const tear = row === 5 ? (col % 2 ? .045 : -.025) : 0;
+        capePositions[at] = (col / 6 - .5) * (tucked ? .46 : .5) * taper - u * (tucked ? .38 : .4) + Math.sin(t * 2.2 + u * 4) * .012 * u;
+        capePositions[at + 1] = .67 - u * (tucked ? .48 : .68) + tear;
+        capePositions[at + 2] = -.39 - u * .055 + Math.sin(col * 1.7 + t * 2 + u * 5) * .022 * u;
       }
-      cape.attributes.position.needsUpdate = true;
+      cape.attributes.position.needsUpdate = true; cape.computeVertexNormals();
     }
     for (const { geometry, positions, side } of filaments) {
       for (let i = 0; i < 18; i++) {

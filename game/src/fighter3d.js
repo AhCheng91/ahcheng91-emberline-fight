@@ -29,7 +29,9 @@ export function createFighter3D(kind, scene, glowMap) {
     color: '#43edff', transparent: true, opacity: .7, blending: T.AdditiveBlending,
     depthWrite: false, toneMapped: false, fog: false, side: T.DoubleSide,
   });
-  const fistCore = new T.MeshBasicMaterial({ color: '#ff9b29', toneMapped: false });
+  const fistCore = new T.MeshBasicMaterial({ color: '#ffba62', toneMapped: false });
+  const fistMetal = new T.MeshStandardMaterial({ color: '#302c2b', emissive: '#381509', emissiveIntensity: .12, metalness: .56, roughness: .56 });
+  const guardMetal = new T.MeshStandardMaterial({ color: '#493b36', emissive: '#27130a', emissiveIntensity: .1, metalness: .72, roughness: .58 });
 
   const bevelShape = new T.Shape();
   bevelShape.moveTo(-.43, -.43); bevelShape.lineTo(.43, -.43); bevelShape.lineTo(.43, .43);
@@ -130,15 +132,17 @@ export function createFighter3D(kind, scene, glowMap) {
     const fore = new T.Group(); fore.position.y = -.5; arm.add(fore);
     part(fore, 'sphere', joint, 0, 0, 0, broad ? .2 : .12, broad ? .18 : .12, broad ? .2 : .12);
     part(fore, 'taper', dark, 0, -.2, 0, broad ? .31 : .15, broad ? .4 : .28, broad ? .28 : .15, side * .06);
-    part(fore, 'shell', broad ? armor : plate, .035, -.24, .14, broad ? .37 : .22, broad ? .36 : .29, broad ? .21 : .12, -side * .08);
+    part(fore, 'shell', broad ? guardMetal : plate, .035, -.24, .14, broad ? .37 : .22, broad ? .36 : .29, broad ? .21 : .12, -side * .08);
     part(fore, 'box', joint, 0, -.46, 0, broad ? .34 : .17, broad ? .22 : .17, broad ? .32 : .18, side * .05);
     if (broad) {
-      // Separate glove and bright knuckle plates read as a fist rather than a forearm block.
-      part(fore, 'sphere', dark, 0, -.65, .02, .37, .27, .3);
-      part(fore, 'sphere', fistCore, 0, -.65, .23, .27, .19, .14);
-      for (let j = 0; j < 4; j++) part(fore, 'box', plate, -.21 + j * .14, -.59, .34, .11, .13, .1, -side * .04);
-      part(fore, 'sphere', armor, side * .28, -.74, .15, .12, .15, .13);
-      part(fore, 'box', plate, 0, -.84, .04, .3, .08, .2);
+      // A closed palm, four rounded knuckles and a curled thumb: light only escapes the three slots.
+      part(fore, 'sphere', fistMetal, 0, -.65, .055, .33, .27, .285);
+      for (let j = 0; j < 4; j++) part(fore, 'sphere', fistMetal, -.225 + j * .15, -.6, .285, .083, .12, .07);
+      for (let j = 0; j < 3; j++) part(fore, 'box', fistCore, -.15 + j * .15, -.61, .347, .018, .145, .014, -side * .04);
+      part(fore, 'sphere', fistMetal, side * .275, -.75, .17, .115, .15, .125, side * .35);
+      part(fore, 'shell', fistMetal, 0, -.79, .13, .39, .14, .2);
+      const wristSeam = new T.Mesh(new T.TorusGeometry(.19, .009, 6, 32), fistCore);
+      wristSeam.position.set(0, -.435, .015); wristSeam.rotation.x = Math.PI / 2; fore.add(wristSeam);
     } else if (i) {
       part(fore, 'sphere', joint, 0, -.62, .02, .13, .12, .13);
       part(fore, 'box', plate, .02, -.64, .12, .16, .12, .08);
@@ -196,7 +200,7 @@ export function createFighter3D(kind, scene, glowMap) {
     root.position.set(f.x, f.y || 0, 0); root.scale.set(f.facing, 1, 1); root.rotation.z = 0;
     if (blade) for (const weapon of [blade, bladeCore]) { weapon.rotation.set(0, 0, 0); weapon.scale.set(1, 1, 1); }
     body.position.y = idle * .014; body.rotation.set(0, broad ? -.1 : -.13, -.018);
-    torso.rotation.z = -.035; head.rotation.set(0, 0, .025); head.position.y = 1.98;
+    torso.rotation.z = -.035; head.rotation.set(0, 0, .025); head.position.set(0, 1.98, broad ? .28 : 0);
     const walking = f.state === 'walk' ? Math.sin(frame * .18) : 0;
     legs[0].leg.rotation.z = broad ? -.18 + walking * .18 : -.24 + walking * .26;
     legs[1].leg.rotation.z = broad ? .2 - walking * .18 : .29 - walking * .26;
@@ -275,21 +279,22 @@ export function createFighter3D(kind, scene, glowMap) {
     if (mode === 'ko') {
       if (f.victory && !broad) {
         // Settle on both feet, face the viewer, and rest the blade beside the winning silhouette.
-        body.position.y = -.02; body.rotation.set(0, -.06, 0); torso.rotation.z = .025;
-        head.rotation.set(0, .06, -.015);
+        body.position.y = -.02; body.rotation.set(-.045, -.38, 0); torso.rotation.z = -.04;
+        head.rotation.set(0, .28, -.015);
         legs[0].leg.rotation.z = -.12; legs[0].knee.rotation.z = .1;
         legs[1].leg.rotation.z = .28; legs[1].knee.rotation.z = -.08;
-        arms[1].arm.rotation.z = .42; arms[1].fore.rotation.z = -.22;
-        arms[0].arm.rotation.z = -.65; arms[0].fore.rotation.z = 1.65;
+        arms[1].arm.rotation.z = .3; arms[1].fore.rotation.z = -.13;
+        arms[0].arm.rotation.z = -.22; arms[0].fore.rotation.z = -.48;
       } else if (broad && f.state === 'ko') {
-        // A collapsed, folded kneel: one supporting fist on the floor, the other arm tucked in.
+        // Sprawl onto the low shoulder/back: an extended leg, one raised knee, and a grounded fist.
         root.rotation.z = 0; root.position.set(f.x + .1, 0, 0);
-        body.position.y = -.3; body.rotation.set(0, -.1, .72); torso.rotation.z = .16;
-        head.position.y = 1.84; head.rotation.z = .48;
-        legs[0].leg.rotation.z = -2.17; legs[0].knee.rotation.z = 2.93;
-        legs[1].leg.rotation.z = -.36; legs[1].knee.rotation.z = -2.1;
-        arms[1].arm.rotation.z = -1.08; arms[1].fore.rotation.z = .68;
-        arms[0].arm.rotation.z = 1.5; arms[0].fore.rotation.z = -1;
+        root.scale.set(f.facing * .95, .95, .95);
+        body.position.y = .42; body.rotation.set(-.42, -.12, 1.27); torso.rotation.z = 0;
+        head.position.set(.06, 2.14, .5); head.rotation.set(-.08, .05, -.65);
+        legs[0].leg.rotation.z = .05; legs[0].knee.rotation.z = .25;
+        legs[1].leg.rotation.z = 1.25; legs[1].knee.rotation.z = -1.95;
+        arms[1].arm.rotation.z = -1.3; arms[1].fore.rotation.z = 1.8;
+        arms[0].arm.rotation.z = .5; arms[0].fore.rotation.z = -.58;
       }
     }
     if (mode === 'cover') {
@@ -311,7 +316,7 @@ export function createFighter3D(kind, scene, glowMap) {
     }
     glow.emissiveIntensity = (f.state === 'attack' ? 3.5 : 2.25) + idle * .16;
     aura.material.opacity = f.state === 'attack' ? .18 : .085;
-    details.update(t);
+    details.update(t, mode);
     for (const r of ribbons) {
       for (let j = 0; j < 9; j++) {
         const u = j / 8, x = -.08 - u * (r.i ? .62 : .78);
@@ -338,5 +343,6 @@ export function createFighter3D(kind, scene, glowMap) {
   function guardContact() { return arms[1].fore.localToWorld(new T.Vector3(.1, -.28, .3)); }
   function clashContact() { return arms[1].fore.localToWorld(new T.Vector3(.05, -.65, .39)); }
   function weaponOrigin() { return blade?.localToWorld(new T.Vector3(0, 0, .02)); }
-  return { root, pose, guardContact, clashContact, weaponOrigin, aimCoverStrike };
+  function landingCenter() { return body.localToWorld(new T.Vector3(0, .95, .04)); }
+  return { root, pose, guardContact, clashContact, weaponOrigin, aimCoverStrike, landingCenter };
 }

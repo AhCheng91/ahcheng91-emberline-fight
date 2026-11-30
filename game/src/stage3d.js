@@ -61,6 +61,18 @@ export function createStage3D(canvas) {
     c.fillText('N I N E   /   H O T   Z O N E', 512, 805);
   });
   const floor = mesh(new T.PlaneGeometry(23, 16), new T.MeshStandardMaterial({ map: floorMap, metalness: 0.65, roughness: 0.33 }), 0, -0.015, 0);
+  const floorHotspotDim = { value: 0 };
+  floor.material.onBeforeCompile = shader => {
+    shader.uniforms.floorHotspotDim = floorHotspotDim;
+    shader.vertexShader = 'varying vec3 vForgeFloorPosition;\n' + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvForgeFloorPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = 'uniform float floorHotspotDim;\nvarying vec3 vForgeFloorPosition;\n' + shader.fragmentShader;
+    shader.fragmentShader = shader.fragmentShader.replace('#include <tonemapping_fragment>', `
+      float hotspot = 1.0 - smoothstep(0.45, 2.6, length(vForgeFloorPosition.xz - vec2(0.2, -0.45)));
+      gl_FragColor.rgb *= 1.0 - floorHotspotDim * hotspot;
+      #include <tonemapping_fragment>
+    `);
+  };
   floor.rotation.x = -Math.PI / 2;
   box(23, 0.3, 16, metal, 0, -0.2, 0);
   for (let x = -10; x <= 10; x += 2) {
@@ -149,7 +161,8 @@ export function createStage3D(canvas) {
     camera.position.set(cameraX + Math.sin(frame * 2.4) * shake, (menu || guide ? 2.5 : STAGE.camera.y - (closeup ? .22 : 0)) + Math.cos(frame * 2.7) * shake, z);
     camera.lookAt(cameraX, targetY + Math.sin(t * .32) * .015, 0);
     camera.updateMatrixWorld();
-    forge.update(t);
+    floorHotspotDim.value = guide ? 1 / 3 : 0;
+    forge.update(t, mode);
   }
   function resize() {
     const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false);

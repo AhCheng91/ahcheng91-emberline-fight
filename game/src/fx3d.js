@@ -130,15 +130,24 @@ export function createFx3D(stage, models) {
       const landing = landings[i], fallAge = f.koFrame || 0;
       landing.visible = f.state === 'ko' && fallAge >= 8 && fallAge < 90;
       if (landing.visible) {
+        const resultHeap = mode === 'ko' && f.kind === 'kiln';
         const fade = Math.max(0, 1 - (fallAge - 8) / 82);
-        landing.position.set(models[i].root.position.x, .045, 0);
-        landing.scale.setScalar(.72 + Math.min(1, fallAge / 18) * .28);
-        landing.material.opacity = .72 * fade;
+        const center = resultHeap ? models[i].landingCenter() : models[i].root.position;
+        landing.position.set(center.x, .045, 0);
+        if (resultHeap) landing.scale.set(3, 2, 1);
+        else landing.scale.setScalar(.72 + Math.min(1, fallAge / 18) * .28);
+        landing.material.opacity = resultHeap ? .95 : .72 * fade;
         for (let j = 0; j < 18 && dustCount < 100; j++) {
           const angle = j * 2.399 + i * .8, radius = .22 + (j % 6) * .075;
           dummy.position.set(landing.position.x + Math.cos(angle) * radius, .035 + Math.abs(Math.sin(fallAge * .12 + j)) * .12, Math.sin(angle) * .28);
           dummy.rotation.set(0, 0, angle); dummy.scale.set(.1 + (j % 3) * .025, .035 + (j % 2) * .012, .065); dummy.updateMatrix();
           dust.setMatrixAt(dustCount++, dummy.matrix);
+        }
+        if (resultHeap) for (let j = 0; j < 64 && sparkCount < 200; j++) {
+          const angle = j * 2.39996, radius = .55 + (j * 17 % 47) / 43;
+          dummy.position.set(center.x + Math.cos(angle) * radius, .09 + (j * 13 % 29) / 36, Math.sin(angle) * .65 + .14);
+          dummy.rotation.set(0, 0, angle); dummy.scale.set(.035 + j % 4 * .018, .01 + j % 3 * .004, .012); dummy.updateMatrix();
+          streaks.setMatrixAt(sparkCount, dummy.matrix); color.set(j % 4 ? '#ffa13e' : '#ffedb0'); streaks.setColorAt(sparkCount++, color);
         }
       }
       const trail = trails[i], move = f.move;
