@@ -249,10 +249,10 @@ export function createFighter3D(kind, scene, glowMap) {
         arms[0].arm.rotation.z = -.22; arms[0].fore.rotation.z = -.42;
         legs[0].leg.rotation.z = -.24; legs[1].leg.rotation.z = .3;
       } else {
-        // VOLT drives forward over the planted front foot; the blade drops diagonally into the guard.
+        // Open the sword elbow away from the chest; the wrist aims down into the raised forearm.
         body.rotation.z = -.27; body.position.y = -.12; torso.rotation.z = -.1;
         arms[0].arm.rotation.z = -.68; arms[0].fore.rotation.z = -.32;
-        arms[1].arm.rotation.z = 2.6; arms[1].fore.rotation.z = -.15;
+        arms[1].arm.rotation.z = 2.43; arms[1].fore.rotation.z = -.15;
         legs[0].leg.rotation.z = -.65; legs[0].knee.rotation.z = .65;
         legs[1].leg.rotation.z = 1; legs[1].knee.rotation.z = -.3;
       }
