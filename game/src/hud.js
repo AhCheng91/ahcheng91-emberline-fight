@@ -56,9 +56,9 @@ export function createHud(canvas) {
     const split = c.createLinearGradient(427, 0, 853, 0);
     split.addColorStop(0, HUD.cyan); split.addColorStop(.5, HUD.cyan);
     split.addColorStop(.5, HUD.orange); split.addColorStop(1, HUD.orange);
-    text('EMBERLINE', 640, 692, 58, split, 'center', 900, 6.5, true);
-    line(427, 698, 853, 698, '#fff1d6');
-    text('A TWO-PLAYER FORGE DUEL', 640, 708, 10, white, 'center', 700, 2.4);
+    text('EMBERLINE', 640, 678, 58, split, 'center', 900, 6.5, true);
+    line(427, 684, 853, 684, '#fff1d6');
+    text('A TWO-PLAYER FORGE DUEL', 640, 694, 10, white, 'center', 700, 2.4);
   }
   function fightHud(m, mode) {
      healthBar(m.fighters[0], 0, m.score[0], mode); healthBar(m.fighters[1], 1, m.score[1], mode);
@@ -72,7 +72,7 @@ export function createHud(canvas) {
      text('EMBERLINE', 640, 673, 22, '#f0f8fa', 'center', 900, 5, true);
      text('FOUNDRY NINE // 09', 640, 695, 10, '#687e8a', 'center', 600, 3);
     }
-    if (mode !== 'range') text('P  PAUSE     T  REACH GUIDE', 640, 716, 9, '#516570', 'center', 500, 1.1);
+    if (mode !== 'range' && mode !== 'cover') text('P  PAUSE     T  REACH GUIDE', 640, 716, 9, '#516570', 'center', 500, 1.1);
   }
   function controls(x, player, name, move, attack, special, color) {
     line(x, 523, x + 480, 523, '#41535d');
