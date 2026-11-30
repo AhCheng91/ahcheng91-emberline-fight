@@ -53,7 +53,7 @@ function render() {
   stage.update(match, mode);
   models.forEach((model, i) => model.pose(match.fighters[i], match.frame,
     replay?.mode === 'cover' ? 'cover' : screen === 'select' || screen === 'title' ? 'select' : screen));
-  if (mode === 'cover') models[0].aimCoverStrike(models[1].guardContact());
+  if (mode === 'cover') models[0].aimCoverStrike(models[1].clashContact());
   const flash = fx.update(match, mode);
   stage.draw(Boolean(replay)); hud.draw(match, screen, stage, { mode, flash });
   frameMs = performance.now() - begin; renderedFrames++;

@@ -278,16 +278,17 @@ export function createFighter3D(kind, scene, glowMap) {
     }
     if (mode === 'cover') {
       if (broad) {
-        // KILN recoils away from the inward blade while keeping the near forearm high at the chest.
-        body.rotation.z = .14; torso.rotation.z = .08; head.rotation.z = .08;
-        arms[1].arm.rotation.z = .65; arms[1].fore.rotation.z = .5;
+        // Drive the leading molten fist into the arc, with the helmet and grate behind it.
+        body.rotation.z = -.06; torso.rotation.z = -.06; head.rotation.z = -.04;
+        head.position.y = 2.14;
+        arms[1].arm.rotation.z = 1.12; arms[1].fore.rotation.z = .24;
         arms[0].arm.rotation.z = -.22; arms[0].fore.rotation.z = -.42;
         legs[0].leg.rotation.z = -.24; legs[1].leg.rotation.z = .3;
       } else {
-        // Open the sword elbow away from the chest; the wrist aims down into the raised forearm.
+        // A low, planted lunge: the sword hand clears the chest and cuts upward into the fist.
         body.rotation.z = -.27; body.position.y = -.12; torso.rotation.z = -.1;
         arms[0].arm.rotation.z = -.68; arms[0].fore.rotation.z = -.32;
-        arms[1].arm.rotation.z = 2.43; arms[1].fore.rotation.z = -.15;
+        arms[1].arm.rotation.z = 1.5; arms[1].fore.rotation.z = -.35;
         legs[0].leg.rotation.z = -.65; legs[0].knee.rotation.z = .65;
         legs[1].leg.rotation.z = 1; legs[1].knee.rotation.z = -.3;
       }
@@ -319,6 +320,7 @@ export function createFighter3D(kind, scene, glowMap) {
     }
   }
   function guardContact() { return arms[1].fore.localToWorld(new T.Vector3(.1, -.28, .3)); }
+  function clashContact() { return arms[1].fore.localToWorld(new T.Vector3(.05, -.65, .39)); }
   function weaponOrigin() { return blade?.localToWorld(new T.Vector3(0, 0, .02)); }
-  return { root, pose, guardContact, weaponOrigin, aimCoverStrike };
+  return { root, pose, guardContact, clashContact, weaponOrigin, aimCoverStrike };
 }

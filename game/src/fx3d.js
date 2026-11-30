@@ -1,9 +1,11 @@
 // Event-driven contact sparks, blade ribbons, shield arcs, travelling shockwaves and floor reach guides.
 import * as T from 'three';
 import { FIGHTERS } from './config.js';
+import { createClash3D } from './clash3d.js';
 
 export function createFx3D(stage, models) {
   const { scene, glowMap } = stage;
+  const clash = createClash3D(stage, models);
   const dummy = new T.Object3D(), color = new T.Color();
   const streaks = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, fog: false, depthTest: false, depthWrite: false }), 200);
   streaks.renderOrder = 22;
@@ -66,6 +68,7 @@ export function createFx3D(stage, models) {
     contacts.forEach(p => p.g.visible = false); waves.forEach(w => w.visible = false);
     cracks.visible = false;
     for (const event of m.history) {
+      if (mode === 'cover') continue;
       const age = m.frame - event.frame;
       if (age < 0 || age > 38 || !['hit', 'block', 'super', 'shockwave'].includes(event.type)) continue;
       const rand = random(event.seed), hit = event.type === 'hit', block = event.type === 'block';
@@ -177,6 +180,7 @@ export function createFx3D(stage, models) {
     }
     streaks.count = sparkCount; streaks.instanceMatrix.needsUpdate = true; if (streaks.instanceColor) streaks.instanceColor.needsUpdate = true;
     dust.count = dustCount; dust.instanceMatrix.needsUpdate = true;
+    clash.update(m, mode);
     return flash;
   }
   return { update };
