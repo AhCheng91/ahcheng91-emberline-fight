@@ -1,6 +1,7 @@
 // EMBERLINE fighter silhouettes: tapered armour, readable joints, and two distinct forge materials.
 import * as T from 'three';
 import { FIGHTERS } from './config.js';
+import { createFighterDetails } from './fighter-detail3d.js';
 
 export function createFighter3D(kind, scene, glowMap) {
   const spec = FIGHTERS[kind], broad = kind === 'kiln';
@@ -8,17 +9,17 @@ export function createFighter3D(kind, scene, glowMap) {
   const body = new T.Group(); root.add(body);
 
   const armor = new T.MeshStandardMaterial({
-    color: broad ? '#d45c27' : '#32c7d2', emissive: broad ? '#5b170b' : '#075766',
-    emissiveIntensity: .3, metalness: .42, roughness: .3,
+    color: broad ? '#a94c30' : '#9fbac4', emissive: broad ? '#5b170b' : '#123c4d',
+    emissiveIntensity: .24, metalness: .48, roughness: .29,
   });
   const dark = new T.MeshStandardMaterial({
-    color: broad ? '#4a1a16' : '#063543', emissive: broad ? '#180807' : '#021a25',
+    color: broad ? '#472b29' : '#173440', emissive: broad ? '#230c08' : '#031b27',
     emissiveIntensity: .16, metalness: .62, roughness: .4,
   });
   const joint = new T.MeshStandardMaterial({ color: '#101923', metalness: .82, roughness: .34 });
   const plate = new T.MeshStandardMaterial({
-    color: broad ? '#ef8a3e' : '#9be8ea', emissive: broad ? '#63230f' : '#0c6068',
-    emissiveIntensity: .24, metalness: .65, roughness: .24,
+    color: broad ? '#d18552' : '#d2e6eb', emissive: broad ? '#63230f' : '#174755',
+    emissiveIntensity: .2, metalness: .6, roughness: .26,
   });
   const glow = new T.MeshStandardMaterial({
     color: spec.palette.core, emissive: broad ? '#ff5a18' : '#29e8ff',
@@ -28,22 +29,30 @@ export function createFighter3D(kind, scene, glowMap) {
     color: '#43edff', transparent: true, opacity: .7, blending: T.AdditiveBlending,
     depthWrite: false, toneMapped: false, fog: false, side: T.DoubleSide,
   });
+  const fistCore = new T.MeshBasicMaterial({ color: '#ff9b29', toneMapped: false });
 
   const bevelShape = new T.Shape();
   bevelShape.moveTo(-.43, -.43); bevelShape.lineTo(.43, -.43); bevelShape.lineTo(.43, .43);
   bevelShape.lineTo(-.43, .43); bevelShape.closePath();
-  const bevelBox = new T.ExtrudeGeometry(bevelShape, { depth: .86, bevelEnabled: true, bevelSegments: 1, steps: 1, bevelSize: .07, bevelThickness: .07 });
+  const bevelBox = new T.ExtrudeGeometry(bevelShape, { depth: .86, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: .07, bevelThickness: .07, curveSegments: 12 });
   bevelBox.translate(0, 0, -.43);
   const geo = {
     box: bevelBox,
-    sphere: new T.SphereGeometry(1, 14, 10),
-    cylinder: new T.CylinderGeometry(1, 1, 1, 10),
-    taper: new T.CylinderGeometry(.72, 1, 1, 8),
+    sphere: new T.SphereGeometry(1, 28, 20),
+    cylinder: new T.CylinderGeometry(1, 1, 1, 28),
+    taper: new T.LatheGeometry([
+      [0, -.5], [.65, -.5], [.88, -.46], [1, -.35], [.97, -.23],
+      [.77, .31], [.72, .41], [.61, .48], [.4, .5], [0, .5],
+    ].map(([r, y]) => new T.Vector2(r, y)), 32),
+    shell: new T.LatheGeometry([
+      [0, -.5], [.3, -.5], [.43, -.46], [.5, -.35], [.5, .29],
+      [.46, .41], [.33, .49], [0, .5],
+    ].map(([r, y]) => new T.Vector2(r, y)), 32),
     // Rounded cap, broad shoulder line, then a continuous slope into the upper arm.
-    shoulder: broad ? new T.LatheGeometry([
+    shoulder: new T.LatheGeometry([
       [.38, -.8], [.5, -.62], [.73, -.35], [.94, -.1], [1, .06],
       [.95, .22], [.78, .38], [.49, .48], [.18, .53], [0, .54],
-    ].map(([r, y]) => new T.Vector2(r, y)), 24) : null,
+    ].map(([r, y]) => new T.Vector2(r, y)), 36),
   };
   function part(parent, shape, mat, x, y, z, sx, sy, sz, rz = 0, rx = 0) {
     const m = new T.Mesh(geo[shape], mat);
@@ -64,9 +73,9 @@ export function createFighter3D(kind, scene, glowMap) {
     part(torso, 'sphere', dark, 0, .38, 0, .73, .55, .49);
     part(torso, 'box', armor, 0, .47, .25, .6, .34, .17, -.04);
     part(torso, 'box', plate, 0, .57, .39, .44, .18, .045, -.04);
-    part(torso, 'box', joint, 0, .37, .43, .47, .25, .035);
+    part(torso, 'box', joint, 0, .38, .43, .58, .38, .035);
     // The grate is a single strong horizontal read at thumbnail size.
-    for (let i = 0; i < 3; i++) part(torso, 'box', glow, 0, .27 + i * .12, .475, .34, .026, .022);
+    for (let i = 0; i < 3; i++) part(torso, 'box', glow, 0, .27 + i * .12, .475, .46, .04, .022);
     part(torso, 'box', plate, 0, .2, .43, .47, .035, .025);
   } else {
     part(torso, 'taper', dark, 0, .4, 0, .43, .7, .31, -.04);
@@ -76,7 +85,7 @@ export function createFighter3D(kind, scene, glowMap) {
     part(torso, 'box', joint, -.2, .22, -.1, .1, .48, .12, -.2);
   }
 
-  const head = new T.Group(); head.position.set(0, broad ? 1.91 : 1.98, 0); body.add(head);
+  const head = new T.Group(); head.position.set(0, 1.98, broad ? .28 : 0); body.add(head);
   part(head, 'cylinder', joint, 0, -.14, 0, broad ? .14 : .11, .2, broad ? .14 : .11);
   part(head, 'sphere', dark, 0, .04, 0, broad ? .2 : .235, broad ? .2 : .255, broad ? .19 : .21);
   part(head, 'box', broad ? plate : armor, 0, .16, -.01, broad ? .25 : .29, .12, broad ? .2 : .22, broad ? -.05 : -.1);
@@ -87,7 +96,7 @@ export function createFighter3D(kind, scene, glowMap) {
     part(head, 'box', armor, .17, .02, .02, .075, .15, .16, .18);
   } else {
     // A swept-back crest, kept separate from the visor and antenna ribbons.
-    const crest = new T.Mesh(new T.ConeGeometry(.11, .42, 4), plate);
+    const crest = new T.Mesh(new T.ConeGeometry(.11, .42, 8), glow);
     crest.position.set(-.08, .36, 0); crest.rotation.z = -.52; head.add(crest);
   }
 
@@ -97,11 +106,11 @@ export function createFighter3D(kind, scene, glowMap) {
     const leg = new T.Group(); leg.position.set(side * (broad ? .27 : .16), 1, side * .08); body.add(leg);
     part(leg, 'sphere', joint, 0, 0, 0, broad ? .19 : .13, broad ? .17 : .13, broad ? .19 : .13);
     part(leg, 'taper', dark, 0, -.23, 0, broad ? .3 : .18, .46, broad ? .28 : .2, side * .06);
-    part(leg, 'box', broad ? armor : plate, .015, -.2, .15, broad ? .25 : .14, .32, .09, -side * .04);
+    part(leg, 'shell', broad ? armor : plate, .015, -.2, .16, broad ? .3 : .18, .36, .14, -side * .04);
     const knee = new T.Group(); knee.position.y = -.46; leg.add(knee);
     part(knee, 'sphere', joint, 0, -.01, 0, broad ? .18 : .11, broad ? .16 : .11, broad ? .17 : .11);
     part(knee, 'taper', dark, 0, -.2, 0, broad ? .31 : .18, .4, broad ? .29 : .2, -side * .04);
-    part(knee, 'box', broad ? plate : armor, .015, -.2, .14, broad ? .25 : .15, .28, .08, side * .04);
+    part(knee, 'shell', broad ? plate : armor, .015, -.2, .16, broad ? .3 : .2, .34, .13, side * .04);
     part(knee, 'box', glow, .035, -.2, .225, broad ? .055 : .03, broad ? .18 : .22, .012);
     part(knee, 'box', joint, .04, -.45, .04, broad ? .4 : .3, .15, broad ? .36 : .27, side * .03);
     part(knee, 'box', broad ? armor : plate, .08, -.43, .12, broad ? .27 : .17, .09, broad ? .25 : .19);
@@ -115,19 +124,20 @@ export function createFighter3D(kind, scene, glowMap) {
     const arm = new T.Group(); arm.position.set(side * (broad ? .5 : .31), .68, side * .02); torso.add(arm);
     part(arm, 'sphere', joint, 0, 0, 0, broad ? .24 : .16, broad ? .22 : .16, broad ? .24 : .16);
     // Sloped shoulder shells make the silhouette wider at the top, not at every layer.
-    part(arm, broad ? 'shoulder' : 'taper', broad ? armor : plate, 0, -.06, 0, broad ? .39 : .22, broad ? .3 : .2, broad ? .34 : .21, side * .2);
+    part(arm, 'shoulder', broad ? armor : plate, 0, -.06, 0, broad ? .39 : .22, broad ? .3 : .2, broad ? .34 : .21, side * .2);
     part(arm, 'taper', dark, 0, -.27, 0, broad ? .24 : .13, broad ? .36 : .25, broad ? .24 : .13, -side * .08);
-    part(arm, 'box', broad ? plate : armor, .02, -.27, .12, broad ? .25 : .14, broad ? .24 : .22, broad ? .13 : .08, side * .08);
+    part(arm, 'shell', broad ? plate : armor, .02, -.27, .13, broad ? .3 : .18, broad ? .28 : .24, broad ? .17 : .12, side * .08);
     const fore = new T.Group(); fore.position.y = -.5; arm.add(fore);
     part(fore, 'sphere', joint, 0, 0, 0, broad ? .2 : .12, broad ? .18 : .12, broad ? .2 : .12);
     part(fore, 'taper', dark, 0, -.2, 0, broad ? .31 : .15, broad ? .4 : .28, broad ? .28 : .15, side * .06);
-    part(fore, 'box', broad ? armor : plate, .035, -.24, .11, broad ? .3 : .16, broad ? .32 : .25, broad ? .15 : .08, -side * .08);
+    part(fore, 'shell', broad ? armor : plate, .035, -.24, .14, broad ? .37 : .22, broad ? .36 : .29, broad ? .21 : .12, -side * .08);
     part(fore, 'box', joint, 0, -.46, 0, broad ? .34 : .17, broad ? .22 : .17, broad ? .32 : .18, side * .05);
     if (broad) {
       // Separate glove and bright knuckle plates read as a fist rather than a forearm block.
       part(fore, 'sphere', dark, 0, -.65, .02, .37, .27, .3);
-      part(fore, 'box', armor, .02, -.64, .2, .32, .22, .13, -side * .08);
-      for (let j = 0; j < 3; j++) part(fore, 'box', glow, -.17 + j * .17, -.66, .35, .045, .11, .018, -side * .04);
+      part(fore, 'sphere', fistCore, 0, -.65, .23, .27, .19, .14);
+      for (let j = 0; j < 4; j++) part(fore, 'box', plate, -.21 + j * .14, -.59, .34, .11, .13, .1, -side * .04);
+      part(fore, 'sphere', armor, side * .28, -.74, .15, .12, .15, .13);
       part(fore, 'box', plate, 0, -.84, .04, .3, .08, .2);
     } else if (i) {
       part(fore, 'sphere', joint, 0, -.62, .02, .13, .12, .13);
@@ -161,7 +171,9 @@ export function createFighter3D(kind, scene, glowMap) {
   const aura = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: spec.palette.main, transparent: true, opacity: .11, blending: T.AdditiveBlending, depthWrite: false }));
   aura.position.set(0, 1.35, -.25); aura.scale.set(broad ? 1.9 : 1.45, 2.2, 1); root.add(aura);
 
-  // Lift only the inward screen-space rim by a third, with a small dark-edge floor.
+  const details = createFighterDetails({ broad, torso, head, arms, legs, blade, glowMap });
+
+  // Strong inward cross-rims and a restrained dark outer contour survive thumbnail reduction.
   for (const material of [armor, dark, joint, plate]) {
     material.onBeforeCompile = shader => {
       shader.uniforms.emberRimColor = { value: new T.Color(broad ? '#ff8b4e' : '#4deaff').convertLinearToSRGB() };
@@ -171,7 +183,10 @@ export function createFighter3D(kind, scene, glowMap) {
         #include <colorspace_fragment>
         float inwardRim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.0)
           * smoothstep(0.0, 0.5, normal.x * emberRimSide);
-        gl_FragColor.rgb += (gl_FragColor.rgb + vec3(0.08)) * emberRimColor * inwardRim / 3.0;
+        float outerRim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.0)
+          * smoothstep(0.0, 0.5, -normal.x * emberRimSide);
+        gl_FragColor.rgb *= 1.0 - outerRim * 0.45;
+        gl_FragColor.rgb += (vec3(0.24) + gl_FragColor.rgb * 0.55) * emberRimColor * inwardRim;
       `);
     };
   }
@@ -181,7 +196,7 @@ export function createFighter3D(kind, scene, glowMap) {
     root.position.set(f.x, f.y || 0, 0); root.scale.set(f.facing, 1, 1); root.rotation.z = 0;
     if (blade) for (const weapon of [blade, bladeCore]) { weapon.rotation.set(0, 0, 0); weapon.scale.set(1, 1, 1); }
     body.position.y = idle * .014; body.rotation.set(0, broad ? -.1 : -.13, -.018);
-    torso.rotation.z = -.035; head.rotation.set(0, 0, .025); head.position.y = broad ? 1.91 : 1.98;
+    torso.rotation.z = -.035; head.rotation.set(0, 0, .025); head.position.y = 1.98;
     const walking = f.state === 'walk' ? Math.sin(frame * .18) : 0;
     legs[0].leg.rotation.z = broad ? -.18 + walking * .18 : -.24 + walking * .26;
     legs[1].leg.rotation.z = broad ? .2 - walking * .18 : .29 - walking * .26;
@@ -279,6 +294,7 @@ export function createFighter3D(kind, scene, glowMap) {
     }
     glow.emissiveIntensity = (f.state === 'attack' ? 3.5 : 2.25) + idle * .16;
     aura.material.opacity = f.state === 'attack' ? .18 : .085;
+    details.update(t);
     for (const r of ribbons) {
       for (let j = 0; j < 9; j++) {
         const u = j / 8, x = -.08 - u * (r.i ? .62 : .78);
