@@ -1,7 +1,7 @@
 // Cover-only 3D super collision, articulated to the same fist/blade sockets as the rigs.
 import * as T from 'three';
 
-export function createClash3D({ scene, glowMap }, models) {
+export function createClash3D({ scene, camera, glowMap }, models) {
   const group = new T.Group(); scene.add(group);
   const hot = new T.MeshBasicMaterial({ color: '#ffac43', transparent: true, opacity: .98, toneMapped: false, depthWrite: false });
   const white = new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
@@ -45,12 +45,37 @@ export function createClash3D({ scene, glowMap }, models) {
   debris.frustumCulled = false; scene.add(debris);
   const floorWave = new T.Mesh(new T.TorusGeometry(.7, .018, 6, 80), hot.clone());
   floorWave.rotation.x = -Math.PI / 2; scene.add(floorWave);
+  const speedPositions = new Float32Array(28 * 6 * 3), speedGeometry = new T.BufferGeometry();
+  speedGeometry.setAttribute('position', new T.BufferAttribute(speedPositions, 3));
+  const speedLines = new T.Mesh(speedGeometry, new T.MeshBasicMaterial({ color: '#fff1d6', transparent: true, opacity: .16, side: T.DoubleSide, depthWrite: false, toneMapped: false, fog: false }));
+  speedLines.frustumCulled = false; speedLines.visible = false; scene.add(speedLines);
   const dummy = new T.Object3D(), color = new T.Color();
+  function impactSpeedLines(contact) {
+    const projected = contact.clone().project(camera), cx = (projected.x + 1) * 640, cy = (1 - projected.y) * 360;
+    // A camera-facing plane behind the rigs: normal depth testing protects every silhouette.
+    const depth = contact.clone().addScaledVector(camera.getWorldDirection(new T.Vector3()), 2).project(camera).z;
+    let at = 0;
+    for (let i = 0; i < 28; i++) {
+      const angle = i * Math.PI * 2 / 28 + .025 + Math.sin(i * 1.7) * .025;
+      const dx = Math.cos(angle), dy = Math.sin(angle);
+      const reachX = ((dx > 0 ? 1248 : 32) - cx) / dx;
+      const reachY = ((dy > 0 ? 604 : 132) - cy) / dy;
+      // Frame insets shorten vertical rays and leave the health bars and footer quiet.
+      const reach = Math.min(reachX, reachY) * (.9 + i % 3 * .025);
+      const start = reach * (.4 + (i * 7 % 5) * .03), shoulder = reach * .82, width = 1.1 + i % 3 * .15;
+      for (const [radius, offset] of [[start, 0], [shoulder, width], [reach, 0], [start, 0], [reach, 0], [shoulder, -width]]) {
+        const point = new T.Vector3((cx + dx * radius - dy * offset) / 640 - 1, 1 - (cy + dy * radius + dx * offset) / 360, depth).unproject(camera);
+        speedPositions[at++] = point.x; speedPositions[at++] = point.y; speedPositions[at++] = point.z;
+      }
+    }
+    speedGeometry.attributes.position.needsUpdate = true;
+  }
   function update(match, mode) {
     const visible = mode === 'cover';
-    for (const object of [group, sweep, edge, rakes, sparks, debris, floorWave]) object.visible = visible;
+    for (const object of [group, sweep, edge, rakes, sparks, debris, floorWave, speedLines]) object.visible = visible;
     if (!visible) return;
     const contact = models[1].clashContact();
+    impactSpeedLines(contact);
     const age = Math.max(0, Math.min(14, match.frame - match.lastImpactFrame));
     group.position.copy(contact);
     rings.forEach((ring, i) => { ring.scale.setScalar(1 + age * .018 + i * .02); ring.material.opacity = i ? .72 : 1; });

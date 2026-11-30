@@ -51,6 +51,15 @@ export function createHud(canvas) {
     for (let i = 1; i <= 3; i++) line(x + w * i / 4, y, x + w * i / 4, y + 12, '#071019', 3);
     if (f.meter >= 50) text('HOLD NOTHING BACK', right ? x + w : x, 691, 10, color, right ? 'right' : 'left', 700, 2);
   }
+  function coverTitle() {
+    // The lockup fits between the meters, below the feet and the floor shockwave.
+    const split = c.createLinearGradient(427, 0, 853, 0);
+    split.addColorStop(0, HUD.cyan); split.addColorStop(.5, HUD.cyan);
+    split.addColorStop(.5, HUD.orange); split.addColorStop(1, HUD.orange);
+    text('EMBERLINE', 640, 692, 58, split, 'center', 900, 6.5, true);
+    line(427, 698, 853, 698, '#fff1d6');
+    text('A TWO-PLAYER FORGE DUEL', 640, 708, 10, white, 'center', 700, 2.4);
+  }
   function fightHud(m, mode) {
      healthBar(m.fighters[0], 0, m.score[0], mode); healthBar(m.fighters[1], 1, m.score[1], mode);
     polygon([[605, 37], [675, 37], [694, 70], [675, 104], [605, 104], [586, 70]], '#0b1822', '#74848d', 1.3);
@@ -58,8 +67,11 @@ export function createHud(canvas) {
     text(m.score[0] === 1 && m.score[1] === 1 ? 'FINAL ROUND' : `ROUND ${m.round}`, 640, 23, 10, muted, 'center', 700, 2.5);
     if (mode === 'range') return;
     m.fighters.forEach(meter);
+    if (mode === 'cover') coverTitle();
+    else {
      text('EMBERLINE', 640, 673, 22, '#f0f8fa', 'center', 900, 5, true);
      text('FOUNDRY NINE // 09', 640, 695, 10, '#687e8a', 'center', 600, 3);
+    }
     if (mode !== 'range') text('P  PAUSE     T  REACH GUIDE', 640, 716, 9, '#516570', 'center', 500, 1.1);
   }
   function controls(x, player, name, move, attack, special, color) {
