@@ -5,6 +5,7 @@ import { createClash3D } from './clash3d.js';
 
 export function createFx3D(stage, models) {
   const { scene, glowMap } = stage;
+  const rangeShot = new URLSearchParams(location.search).get('shot') === 'range';
   const clash = createClash3D(stage, models);
   const dummy = new T.Object3D(), color = new T.Color();
   const streaks = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, fog: false, depthTest: false, depthWrite: false }), 200);
@@ -46,12 +47,61 @@ export function createFx3D(stage, models) {
     const m = ring(.46, .018, new T.MeshBasicMaterial({ color: '#ff9b4b', transparent: true, opacity: .72, depthWrite: false, toneMapped: false }));
     m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m;
   });
+  // Pad the floor footprints to clear the boots' antialiased silhouettes as well as the soft shadows.
+  const guideShadows = [new T.Vector4(0, .05, .82, .66), new T.Vector4(0, .05, 1.22, .66)];
+  const guideLabels = [new T.Vector4(), new T.Vector4()], guideViewport = new T.Vector2();
   const reachGuides = [3.4, 2.1].map((reach, i) => {
     const group = new T.Group(), color = i ? '#ff7a2a' : '#39e8ff'; scene.add(group);
     const fan = new T.Mesh(new T.RingGeometry(.14, reach, 48, 1, -.38, .76), new T.MeshBasicMaterial({ color, side: T.DoubleSide, transparent: true, opacity: .09, depthWrite: false }));
     fan.rotation.x = -Math.PI / 2;
     const arc = new T.Mesh(new T.RingGeometry(reach - .035, reach, 48, 1, -.38, .76), new T.MeshBasicMaterial({ color, side: T.DoubleSide, transparent: true, opacity: .85, depthWrite: false, toneMapped: false })); arc.rotation.x = -Math.PI / 2;
-    group.add(fan, arc); return group;
+    // A second floor-only pass doubles the faint fan and softens its far edge.
+    // Keep the original underneath so protected feet, shadows and HUD plates stay untouched.
+    const accent = new T.Mesh(new T.RingGeometry(.14, reach + .18, 64, 1, -.38, .76), new T.ShaderMaterial({
+      uniforms: {
+        guideColor: { value: new T.Color(color) }, guideReach: { value: reach },
+        guideTickAngle: { value: i ? .30 : -.22 }, guideShadows: { value: guideShadows },
+        guideLabels: { value: guideLabels }, guideViewport: { value: guideViewport },
+      },
+      vertexShader: `
+        varying vec2 vGuideLocal, vGuideWorld;
+        void main() {
+          vGuideLocal = position.xy;
+          vGuideWorld = (modelMatrix * vec4(position, 1.0)).xz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 guideColor;
+        uniform float guideReach, guideTickAngle;
+        uniform vec4 guideShadows[2], guideLabels[2];
+        uniform vec2 guideViewport;
+        varying vec2 vGuideLocal, vGuideWorld;
+        void main() {
+          vec2 screen = gl_FragCoord.xy / guideViewport * vec2(1280.0, -720.0) + vec2(0.0, 720.0);
+          float clearance = 1.0;
+          for (int j = 0; j < 2; j++) {
+            vec4 plate = guideLabels[j], shadow = guideShadows[j];
+            if (screen.x > plate.x && screen.x < plate.z && screen.y > plate.y && screen.y < plate.w) discard;
+            clearance *= smoothstep(1.0, 1.12, length((vGuideWorld - shadow.xy) / shadow.zw));
+          }
+          float radius = length(vGuideLocal), edgeDistance = abs(radius - guideReach);
+          float field = .11 * (1.0 - smoothstep(guideReach - .08, guideReach, radius));
+          float edge = .62 * (1.0 - smoothstep(.023, .052, edgeDistance));
+          float glow = .24 * exp(-pow(edgeDistance / .10, 2.0));
+          vec2 radial = vec2(cos(guideTickAngle), sin(guideTickAngle));
+          float tick = (1.0 - smoothstep(.11, .15, abs(dot(vGuideLocal, radial) - guideReach)))
+            * (1.0 - smoothstep(.016, .032, abs(dot(vGuideLocal, vec2(-radial.y, radial.x)))));
+          float fade = 1.0 - smoothstep(.35, .38, abs(atan(vGuideLocal.y, vGuideLocal.x)));
+          gl_FragColor = vec4(guideColor, min(.9, field + (edge + glow + tick * .9) * fade) * clearance);
+          #include <colorspace_fragment>
+        }
+      `,
+      side: T.DoubleSide, transparent: true, depthWrite: false, toneMapped: false,
+    }));
+    accent.name = 'reach-accent'; accent.visible = rangeShot;
+    accent.rotation.x = -Math.PI / 2; accent.renderOrder = -1;
+    group.add(fan, arc, accent); return group;
   });
   const crackPositions = new Float32Array(32 * 2 * 3), crackGeometry = new T.BufferGeometry();
   crackGeometry.setAttribute('position', new T.BufferAttribute(crackPositions, 3));
@@ -121,6 +171,16 @@ export function createFx3D(stage, models) {
         crackGeometry.attributes.position.needsUpdate = true;
       }
       if (event.type === 'super') flash = Math.max(flash, Math.max(0, .18 - age * .016));
+    }
+    if (rangeShot && mode === 'range') {
+      stage.renderer.getDrawingBufferSize(guideViewport);
+      m.fighters.forEach((f, i) => {
+        guideShadows[i].x = f.x;
+        // Match training()'s unchanged measurement plates, with two pixels of clearance.
+        const a = stage.project(f.x, .02, i ? -.1 : .9), b = stage.project(f.x + f.facing * (i ? 2.1 : 3.4), .02, i ? -.1 : .9);
+        const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2 - 16;
+        guideLabels[i].set(x - 41, y - 23, x + 41, y + 10);
+      });
     }
     m.fighters.forEach((f, i) => {
       const shield = shields[i], active = f.state === 'guard' || f.state === 'blockstun'; shield.visible = active;
