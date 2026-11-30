@@ -107,21 +107,24 @@ export function createHud(canvas) {
       const f = m.fighters[i], far = i ? 2.1 : 3.4;
       const a = stage.project(f.x, .02, i ? -.1 : .9), b = stage.project(f.x + f.facing * far, .02, i ? -.1 : .9);
       line(a.x, a.y, b.x, b.y, colors[i], 2); line(a.x, a.y - 6, a.x, a.y + 6, colors[i], 2); line(b.x, b.y - 6, b.x, b.y + 6, colors[i], 2);
-      text(`${far.toFixed(1)}m`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 12, 16, colors[i], 'center', 800, 1);
+      text(`${far.toFixed(1)}m`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 16, 16, colors[i], 'center', 800, 1);
     }
-     text('RAZOR CUT  8F · 3.0m', 54, 174, 17, HUD.cyan, 'left', 800, 1);
-     text('ANVIL DROP  18F · 2.1m', 1226, 174, 17, HUD.orange, 'right', 800, 1);
-     text('FAST STARTUP. LONG REACH.', 54, 194, 10, muted, 'left', 600, 1);
-     text('SLOW STARTUP. HEAVY IMPACT.', 1226, 194, 10, muted, 'right', 600, 1);
+    ['RAZOR CUT  8F · 3.0m', 'ANVIL DROP  18F · 2.1m'].forEach((label, i) => {
+      const x = i ? 902 : 54;
+      c.fillStyle = '#06131df2'; c.fillRect(x, 123, 324, 51);
+      line(x, 123, x + 324, 123, colors[i], 2);
+      text(label, x + 14, 146, 17, colors[i], 'left', 800, 1);
+      text(i ? 'SLOW STARTUP. HEAVY IMPACT.' : 'FAST STARTUP. LONG REACH.', x + 14, 164, 10, muted, 'left', 600, 1);
+    });
     c.fillStyle = '#06111b'; c.fillRect(0, 583, 1280, 137); line(48, 583, 1232, 583, '#40555f');
     [MOVES.volt.light, MOVES.kiln.heavy].forEach((move, i) => {
-      const x = i ? 730 : 54; text(move.name, x, 616, 19, colors[i], 'left', 900, 2);
+      const x = i ? 730 : 54; text(move.name, x, 608, 19, colors[i], 'left', 900, 2);
       [['STARTUP', move.startup], ['ACTIVE', move.active], ['RECOVERY', move.recovery]].forEach(([name, frames], j) => {
-        text(name, x + j * 160, 642, 9, muted, 'left', 600, 2); text(`${frames}F`, x + j * 160, 676, 29, white, 'left', 800, 0);
+        text(name, x + j * 160, 634, 9, muted, 'left', 600, 2); text(`${frames}F`, x + j * 160, 668, 29, white, 'left', 800, 0);
       });
     });
-    text('LONG ARC', 440, 710, 9, HUD.cyan, 'center', 600, 2); text('SHORT FUSE', 924, 710, 9, HUD.orange, 'center', 600, 2);
-    text('FOUNDRY NINE // 09', 640, 710, 9, muted, 'center', 600, 1);
+    text('LONG ARC', 440, 700, 9, HUD.cyan, 'center', 600, 2); text('SHORT FUSE', 924, 700, 9, HUD.orange, 'center', 600, 2);
+    text('FOUNDRY NINE // 09', 640, 700, 9, muted, 'center', 600, 1);
   }
   function combatFeedback(m, stage) {
     for (let i = 0; i < 2; i++) {
